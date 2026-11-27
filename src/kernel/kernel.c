@@ -10,19 +10,12 @@
 #include "drivers/keyboard.h"
 #include "drivers/cmos.h"
 #include "lib/stdint.h"
-#include "lib/string.h"
 #include "lib/bmp.h"
-#include "command.h"
 #include "mem.h"
 #include "x86/cpu.h"
-#include "user_exec.h"
 #include "debug/serial.h"
 #include "debug/debug_print.h"
-#include "debug/detect.h"
-#include "drivers/atapi.h"
 #include "fs/fs_mount.h" 
-#include "fs/iso9660.h" // OPS作ったら消す 
-#include "drivers/bootdev.h"
 #include "kernel/shell.h"
 
 void kernel_main() { 
@@ -75,9 +68,6 @@ void kernel_main() {
     
     //タイマーを入れるとスタックが壊れる。一旦保留
     //timer_init();
-
-    char line[128]; // コマンド入力バッファ
-    int len = 0; // 現在の入力位置（文字数）
     
     asm volatile("sti");  // 割り込みを有効にする(PIC初期化しないと割り込みが常時発生)
     
