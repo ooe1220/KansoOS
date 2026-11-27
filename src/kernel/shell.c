@@ -10,9 +10,10 @@ void shell_run(void) {
 
     while (keyboard_available())keyboard_getchar(); // 実機起動時ゴミが表示される為、完全に捨てる
 
+    asm volatile("sti");
+
     kputs("\n>");
     while(1){
-         asm volatile("cli"); //
         // キーボード入力を待つ (内部的にはhlt→IRQ1割り込み) (drivers/keyboard.h)
         char c = keyboard_getchar(); 
         
@@ -24,7 +25,6 @@ void shell_run(void) {
             if(buildin_res!=0){
                 runfile_res = run_file(line); // 実行ファイル実行
             }
-            asm volatile("cli");
             if(buildin_res==-1 && runfile_res==-1){ // 内部コマンドでも実行ファイルでもない
                 kputs("Unknown command or file not found: ");
                 kputs(line);

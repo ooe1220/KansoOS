@@ -50,7 +50,7 @@ int keyboard_available(void) {
 
 char keyboard_getchar(void) {
     while (!keyboard_available()) // 他のIRQが来ても又HLTさせる
-        asm volatile("sti; hlt"); 
+        asm volatile("sti; hlt"); // 本来STIは不要だが、ユーザ側から呼ぶと固まってしまう為暫時置く
     char c = buf[tail];
     tail = (tail + 1) % KBD_BUF_SIZE;
     return c;
