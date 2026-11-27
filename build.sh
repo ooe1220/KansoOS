@@ -21,7 +21,7 @@ nasm -f bin src/bios/main.asm -o build/KansoFW​.bin
 nasm -f bin src/boot/stage2/stage2_main.asm -o build/stage2.bin
 
 #  カーネル先頭
-nasm -f elf32 src/kernel/switch32.asm -o build/switch32.o
+nasm -f elf32 src/kernel/kernel_entry.asm -o build/kernel_entry.o
 
 #  C をオブジェクトファイルに
 # -m32 : 32ビットの機械語を生成
@@ -176,7 +176,7 @@ gcc -m32 -ffreestanding -fno-pic -fno-pie -c src/x86/syscall_entry.S -o build/sy
 
 # 4. リンカで ELF 作成
 ld -m elf_i386 -T src/linker.ld -o build/kernel.elf \
-  build/switch32.o \
+  build/kernel_entry.o \
   build/kernel.o \
   build/command.o \
   build/shell.o \

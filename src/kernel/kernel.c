@@ -34,12 +34,7 @@ void kernel_main() {
     // CPU名取得
     char cpuname[48];
     get_cpu_name(cpuname);
-        
-    // ページングを入れるとoutb(0x64, 0xFC)に失敗する
-    // 実機ではまともに動かない
-    //enable_paging(); // 物理=仮想
-    //console_clear(); // ページングの際にVRAMにゴミが残る為、消す(原因不明)
-    
+            
     console_init();      // VBE 初期化 + 画面クリア
             
     // 起動画面ペンギン
@@ -81,16 +76,6 @@ void kernel_main() {
     //タイマーを入れるとスタックが壊れる。一旦保留
     //timer_init();
 
-   // 本来はmount_fsの中でやるべきだが、実機の場合ここでやらないと何故か失敗する
-    struct atapi_dev dev = atapi_detect();
-        if (dev.present) {
-            kputs("atapi: optical drive detected: ");
-            kputs(dev.model);
-            kputs("\n");
-        } else {
-            kputs("atapi: no optical drive found\n");
-    } 
-      
     char line[128]; // コマンド入力バッファ
     int len = 0; // 現在の入力位置（文字数）
     

@@ -26,13 +26,9 @@ void fs_mount_root(void)
         return;
     }
 
-    // CD対応後にここを分岐にする。今はATA+FAT16固定
     switch (bootdev_type()) {
             case BOOTDEV_CD:
 
-/*     
-            // 実機では何故かkernel.c側で一度atapi_detectを読んで置かないとここ及びデータ読み込みに失敗する。kernel.cで一度呼ぶとここでも成功　QEMUはここ一回でも成功
-            // 
             struct atapi_dev dev = atapi_detect();
             if (dev.present) {
                 kputs("atapi: optical drive detected: ");
@@ -41,7 +37,7 @@ void fs_mount_root(void)
             } else {
                 kputs("atapi: no optical drive found\n");
             } 
-*/
+
             iso9660_init();
             g_fs_ops = &iso9660_ops; // IS09660は開発中
             break;

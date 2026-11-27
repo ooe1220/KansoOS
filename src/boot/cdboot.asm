@@ -35,21 +35,23 @@ real_start:
     jmp 0x0000:0x8000
 
 ; -------- DAP --------
+; isoinfo -l -i build/os.iso | grep KERNEL
 dap_kernel:
     db 0x10          ; 大きさ
     db 0             ; 予約
     dw 32            ; 転送ブロック数 64KB分
     dw 0x0000        ; offset
     dw 0x1800        ; segment（0x1800×16+0 = 物理 0x18000）
-    dq 38;            ; KERNEL.BIN の LBA 今後PVD→ルートを辿って探す様に変更
+    dq 41;            ; KERNEL.BIN の LBA 今後PVD→ルートを辿って探す様に変更
 
+; isoinfo -l -i build/os.iso | grep STAGE2
 dap_post:
     db 0x10
     db 0
     dw 32
     dw 0x0000
     dw 0x0800
-    dq 71;
+    dq 74;
     
 disk_fail:
     mov si, error_msg
