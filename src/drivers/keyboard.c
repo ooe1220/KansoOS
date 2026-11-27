@@ -56,6 +56,13 @@ char keyboard_getchar(void) {
     return c;
 }
 
+char keyboard_try_getchar(void) {
+    if (!keyboard_available()) return 0;
+    char c = buf[tail];
+    tail = (tail + 1) % KBD_BUF_SIZE;
+    return c;
+}
+
 /* ------------------------------
  * IRQ1 Cハンドラ
  * ------------------------------ */
