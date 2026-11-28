@@ -1,7 +1,6 @@
 #include "x86/idt.h"
 #include "x86/vbe.h"
 #include "x86/console.h"
-#include "x86/vbe.h"
 #include "x86/timer.h"
 #include "x86/panic.h"
 #include "x86/syscall.h"
@@ -44,8 +43,8 @@ __attribute__((noreturn)) void kernel_main() { // noreturn付加し、stack片�
     
     show_penguin();// shell画面左上にペンギン画像を表示
     
-    cpu_cache_disable();// キャッシュを切る(デバッグ用!これを入れるとVRAMが激重)　切ると偶にATAPI読み込み失敗
-    kputs("CPU cache disabled\n");
+    //cpu_cache_disable();// キャッシュを切る(デバッグ用!これを入れるとVRAMが激重)　切ると偶にATAPI読み込み失敗
+    //kputs("CPU cache disabled\n");
 
     fs_mount_root(); //起動ディスクに応じてATA+FAT16かATAPI+ISO9660かを決める（安定したら固定をやめる）
 
@@ -61,7 +60,7 @@ __attribute__((noreturn)) void kernel_main() { // noreturn付加し、stack片�
     init_syscall(); // IDT 0x80へシステムコールを登録　Linuxの様にint0x80経由でシステムコールを呼び出す (x86/syscall.h)
     kputs("System call handler (int 0x80) registered\n");
     
-    //timer_init();
+    // timer_init(); // 実機では確率で例外13が起きる。タイマは廃止する方向。
     
     asm volatile("sti");  // 割り込みを有効にする(PIC初期化しないと割り込みが常時発生)
     

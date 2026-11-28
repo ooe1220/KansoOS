@@ -81,6 +81,8 @@ struct atapi_dev atapi_detect(void) {
 int atapi_read_sector(uint32_t lba, uint8_t *buf)
 {
 
+retry_start:
+
     //バッファを 0xAA で埋める（転送されたかの目印）
     memset(buf, 0xAA, SECTOR_SIZE);
 
@@ -124,7 +126,8 @@ int atapi_read_sector(uint32_t lba, uint8_t *buf)
 
     wait_drq();
 
-    if (!(inb(ATA_CMD) & ST_DRQ))return -1;
+    //if (!(inb(ATA_CMD) & ST_DRQ))return -1;
+    if (!(inb(ATA_CMD) & ST_DRQ))goto retry_start; // 実機でCDドライブが停止していると失敗する為、再挑戦
 
     //. 実際の転送バイト数を取得
     uint16_t limit = inb(ATA_BC_LOW) | (inb(ATA_BC_HIGH) << 8);
