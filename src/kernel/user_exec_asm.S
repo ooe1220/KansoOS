@@ -11,8 +11,10 @@ user_exec:
     push    %edi
 
     /* カーネル用ESP,EBPを静的領域へ保存 */
+    cli
     mov     %esp, saved_kernel_esp
     mov     %ebp, saved_kernel_ebp
+    sti
 
     /* 引数をレジスタへ（呼び出し規約: [ebp+8]=entry,+12=argc,+16=argv） */
     mov     0x8(%ebp),  %ebx      /* entry */
@@ -29,9 +31,11 @@ user_exec:
     call    *%ebx
 
     /* 引数解放 + カーネルESP,EBP復元 */
-    add     $8, %esp
+    add     $8, %esp // 今は不要 将来スタック保存する時の為
+    cli
     mov     saved_kernel_esp, %esp
     mov     saved_kernel_ebp, %ebp
+    sti
 
     pop     %edi
     pop     %esi

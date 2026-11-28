@@ -66,7 +66,7 @@ __attribute__((noreturn)) void kernel_main() { // noreturn付加し、stack片�
     asm volatile("sti");  // 割り込みを有効にする(PIC初期化しないと割り込みが常時発生)
     
     while(1){
-        shell_run(); // 今後独立プロセスへする予定　USEREXECはSHELLから出す？
+        shell_run(); // 今後独立プロセスへする予定
         asm volatile("hlt"); 
     }
     __builtin_unreachable();  // ここより下は生成されない
