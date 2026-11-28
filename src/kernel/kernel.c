@@ -1,7 +1,5 @@
-#include "x86/pic.h"
 #include "x86/idt.h"
 #include "x86/vbe.h"
-#include "x86/io.h"
 #include "x86/console.h"
 #include "x86/vbe.h"
 #include "x86/timer.h"
@@ -54,9 +52,6 @@ __attribute__((noreturn)) void kernel_main() { // noreturn付加し、stack片�
     idt_init(); // IDT初期化 (x86/idt.h)
     kputs("IDT initialized\n");
     
-    pic_unmask_irq(1); // PICのIRQ1(キーボード割り込み)を有効化 (x86/pic.h)
-    kputs("IRQ1 (keyboard) unmasked\n");
-    
     keyboard_init(); //  IDT(0x21=33)へIRQ1（キーボード）処理を登録 (drivers/keyboard.h)
     kputs("Keyboard interrupt handler registered\n");
     
@@ -71,7 +66,7 @@ __attribute__((noreturn)) void kernel_main() { // noreturn付加し、stack片�
     asm volatile("sti");  // 割り込みを有効にする(PIC初期化しないと割り込みが常時発生)
     
     while(1){
-        shell_run(); // 今後独立プロセスへする予定
+        shell_run(); // 今後独立プロセスへする予定　USEREXECはSHELLから出す？
         asm volatile("hlt"); 
     }
     __builtin_unreachable();  // ここより下は生成されない

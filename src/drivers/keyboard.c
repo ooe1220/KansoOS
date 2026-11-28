@@ -108,4 +108,5 @@ void keyboard_init(void) {
     }
 
     idt_set_gate(0x21, (uint32_t)irq1); // IRQ1
+    pic_unmask_irq(1);
 }
