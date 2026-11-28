@@ -29,7 +29,7 @@ void cursor_clear(void);
 int cx = 0;
 int cy = 0;
 
-// 文字バッファ（色に関係ないのでそのまま）
+// 文字バッファ
 static char text_buf[ROWS][COLS];
 
 /* ---------------------------------------------------------
@@ -49,6 +49,7 @@ void console_init(void) {
 /* ---------------------------------------------------------
  * スクロール（1行分上にシフト）
  * --------------------------------------------------------- */
+/* こっちはVRAM読みが発生して重い
 static void scroll(void) {
     uint8_t *fb = (uint8_t *)vbe->vram_addr;
     uint32_t pitch = vbe->lfb_pitch;
@@ -57,11 +58,32 @@ static void scroll(void) {
     for (int y = CHAR_H; y < 600; y += CHAR_H) {
         uint8_t *dst = fb + (y - CHAR_H) * pitch;
         uint8_t *src = fb + y * pitch;
-        memcpy(dst, src, pitch * CHAR_H);(dst, src, pitch * CHAR_H);
+        memcpy(dst, src, pitch * CHAR_H);
     }
 
     // 最下行を背景色でクリア
     draw_rect(0, (ROWS - 1) * CHAR_H, COLS * CHAR_W, CHAR_H, BG_COLOR);
+
+    cy = ROWS - 1;
+    cx = 0;
+}
+*/
+static void scroll(void) {
+    // text_buf を1行ずつずらす
+    for (int y = 0; y < ROWS - 1; y++) {
+        memcpy(text_buf[y], text_buf[y + 1], COLS);
+    }
+    memset(text_buf[ROWS - 1], ' ', COLS);
+
+    // 画面全体を背景色でクリア
+    vbe_clear(BG_COLOR);
+
+    // text_buf の内容を VRAM に描画し直す
+    for (int y = 0; y < ROWS; y++) {
+        for (int x = 0; x < COLS; x++) {
+            draw_char(x * CHAR_W, y * CHAR_H, text_buf[y][x], FG_COLOR);
+        }
+    }
 
     cy = ROWS - 1;
     cx = 0;
@@ -90,11 +112,13 @@ void kputc(char c) {
     } else if (c == '\b') {
         if (cx > 0) {
             cx--;
+            text_buf[cy][cx] = ' ';
             if (cy < ROWS && cx < COLS) {
                 draw_rect(cx * CHAR_W, cy * CHAR_H, CHAR_W, CHAR_H, BG_COLOR);
             }
         }
     } else {
+        text_buf[cy][cx] = c;
         draw_char(cx * CHAR_W, cy * CHAR_H, c, FG_COLOR);
         cx++;
     }

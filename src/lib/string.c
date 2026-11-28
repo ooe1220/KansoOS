@@ -71,13 +71,70 @@ int memcmp(const char* s1, const char* s2, int length) {
 }
 
 void* memset(void* dst, uint8_t val, uint32_t len) {
+    uint8_t* p = (uint8_t*)dst;
+    uint32_t i;
+
+    // 1. 先頭のアライメント調整（4の倍数になるまで1バイトずつ）
+    while (len > 0 && ((uint32_t)p & 3) != 0) {
+        *p++ = val;
+        len--;
+    }
+
+    // 2. 4バイト単位で一気に書く
+    uint32_t val32 = (val << 24) | (val << 16) | (val << 8) | val;
+    uint32_t* p32 = (uint32_t*)p;
+    while (len >= 4) {
+        *p32++ = val32;
+        len -= 4;
+    }
+
+    // 3. 残りを1バイトずつ
+    p = (uint8_t*)p32;
+    while (len > 0) {
+        *p++ = val;
+        len--;
+    }
+
+    return dst;
+}
+
+/*
+void* memset(void* dst, uint8_t val, uint32_t len) {
     uint8_t* p = (uint8_t*)dst; // アドレスを1バイト単位で動かす為にuint8_t使用
     for (uint32_t i = 0; i < len; i++) {
         p[i] = val;
     }
     return dst;
 }
+*/
 
+void* memcpy(void* dst, const void* src, uint32_t len) {
+    uint8_t* d = (uint8_t*)dst;
+    const uint8_t* s = (const uint8_t*)src;
+
+    // アライメント揃えてから32bitコピー
+    while (len > 0 && (((uint32_t)d & 3) || ((uint32_t)s & 3))) {
+        *d++ = *s++;
+        len--;
+    }
+
+    uint32_t* d32 = (uint32_t*)d;
+    const uint32_t* s32 = (const uint32_t*)src;
+    while (len >= 4) {
+        *d32++ = *s32++;
+        len -= 4;
+    }
+
+    d = (uint8_t*)d32;
+    s = (const uint8_t*)s32;
+    while (len > 0) {
+        *d++ = *s++;
+        len--;
+    }
+
+    return dst;
+}
+/*
 void* memcpy(void* dst, const void* src, uint32_t len) {
     uint8_t* d = (uint8_t*)dst;
     const uint8_t* s = (const uint8_t*)src;
@@ -86,4 +143,5 @@ void* memcpy(void* dst, const void* src, uint32_t len) {
     }
     return dst;
 }
+*/
 
