@@ -42,7 +42,7 @@ dap_kernel:
     dw 32            ; 転送ブロック数 64KB分
     dw 0x0000        ; offset
     dw 0x1800        ; segment（0x1800×16+0 = 物理 0x18000）
-    dq 41;            ; KERNEL.BIN の LBA 今後PVD→ルートを辿って探す様に変更
+    dq 38;            ; KERNEL.BIN の LBA 今後PVD→ルートを辿って探す様に変更
 
 ; isoinfo -l -i build/os.iso | grep STAGE2
 dap_post:
@@ -51,7 +51,7 @@ dap_post:
     dw 32
     dw 0x0000
     dw 0x0800
-    dq 74;
+    dq 71;
     
 disk_fail:
     mov si, error_msg

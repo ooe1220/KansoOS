@@ -20,9 +20,6 @@ nasm -f bin src/bios/main.asm -o build/KansoFW​.bin
 # 自作POSTのビルド
 nasm -f bin src/boot/stage2/stage2_main.asm -o build/stage2.bin
 
-#  カーネル先頭
-nasm -f elf32 src/kernel/kernel_entry.asm -o build/kernel_entry.o
-
 #  C をオブジェクトファイルに
 # -m32 : 32ビットの機械語を生成
 # -ffreestanding : OS標準ライブラリを使わない。開始点がmain()でなくても良くなる
@@ -34,6 +31,8 @@ nasm -f elf32 src/kernel/kernel_entry.asm -o build/kernel_entry.o
 CC="gcc -m32 -ffreestanding -I./src -march=i486"
 CF="$CC -fno-pic -fno-pie -fno-asynchronous-unwind-tables"
 ASM="$CF -fno-plt -masm=intel -fverbose-asm -S"
+
+$CF   -O0 -c src/kernel/kernel_entry.S -o build/kernel_entry.o #  カーネル先頭
 
 $CF   -O2 -c src/kernel/kernel.c -o build/kernel.o
 $ASM  -O2 src/kernel/kernel.c -o build/disasm/kernel/kernel.asm
