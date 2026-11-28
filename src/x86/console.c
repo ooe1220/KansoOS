@@ -20,8 +20,8 @@
 #define COLOR_BLUE    0x001F
 #define COLOR_YELLOW  0xFFE0
 
-#define FG_COLOR  COLOR_WHITE   // 文字色：白
-#define BG_COLOR  COLOR_BLUE    // 背景色：青
+#define FG_COLOR  COLOR_GREEN   // 文字色
+#define BG_COLOR  COLOR_BLACK    // 背景色
 
 void cursor_clear(void);
 
