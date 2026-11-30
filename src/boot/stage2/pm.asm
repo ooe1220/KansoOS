@@ -83,8 +83,14 @@ real_mode:
     call print_string
 
     mov ax, word [pm_return_eip32]
-    push ax
-    ret
+
+    mov edx, eax
+    and dx, 0x0F                 ; IP = 下位4bit（剰余）
+    shr eax, 4                   ; CS = 上位側（÷16）
+
+    push ax                      ; CS
+    push dx                      ; IP
+    retf                         ; far return
 
 ; ------------------GDT--------------------
 gdt_start:
