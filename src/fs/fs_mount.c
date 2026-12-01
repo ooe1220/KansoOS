@@ -34,6 +34,7 @@ void fs_mount_root(void)
                 kputs("atapi: optical drive detected: ");
                 kputs(dev.model);
                 kputs("\n");
+                atapi_set_max_speed();
             } else {
                 kputs("atapi: no optical drive found\n");
             } 

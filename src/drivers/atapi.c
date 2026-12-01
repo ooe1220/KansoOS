@@ -139,3 +139,40 @@ retry_start:
 
     return 0;
 }
+
+int atapi_set_max_speed(void)
+{
+    // BSY/DRQ待ち
+    while (inb(ATA_CMD) & (ST_BSY | ST_DRQ)) io_wait();
+
+    outb(ATA_FEAT, 0x00);
+    outb(ATA_BC_LOW, 0x00);
+    outb(ATA_BC_HIGH, 0x00);
+    outb(ATA_DEV, DEV_MASTER);
+    io_wait();
+
+    outb(ATA_CMD, CMD_PACKET);
+    io_wait();
+
+    if (wait_drq() != 0) return -1;
+
+    // SET CD SPEED (BBh)
+    uint8_t cdb[12] = {0};
+    cdb[0] = 0xBB;       // SET CD SPEED
+    cdb[2] = 0xFF;      // Read Speed (MSB) = 最大
+    cdb[3] = 0xFF;      // Read Speed (LSB)
+    cdb[4] = 0xFF;      // Write Speed (MSB) = 最大
+    cdb[5] = 0xFF;      // Write Speed (LSB)
+
+    for (int i = 0; i < 6; i++) {
+        uint16_t w = cdb[i*2] | ((uint16_t)cdb[i*2+1] << 8);
+        outw(ATA_DATA, w);
+    }
+
+    // 完了待ち
+    while (inb(ATA_CMD) & ST_BSY) io_wait();
+
+    if (inb(ATA_CMD) & ST_ERR) return -1;
+
+    return 0;
+}

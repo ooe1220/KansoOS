@@ -82,7 +82,7 @@ real_mode:
     mov si, enter_rm
     call print_string
 
-    mov ax, word [pm_return_eip32]
+    mov eax,  [pm_return_eip32]
 
     mov edx, eax
     and dx, 0x0F                 ; IP = 下位4bit（剰余）

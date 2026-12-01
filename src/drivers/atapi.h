@@ -16,5 +16,6 @@ struct atapi_dev {
 struct atapi_dev atapi_detect(void);
 
 int atapi_read_sector(uint32_t lba, uint8_t *buf);
+int atapi_set_max_speed(void);
 
 #endif /* ATAPI_H */
