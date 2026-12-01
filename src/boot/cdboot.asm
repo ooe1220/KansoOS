@@ -32,7 +32,8 @@ real_start:
     jc disk_fail
 
     ; POSTへ飛ぶ
-    jmp 0x0000:0x8000
+    ;jmp 0x0000:0x8000
+    jmp 0x0800:0x0000
 
 ; -------- DAP --------
 ; isoinfo -l -i build/os.iso | grep KERNEL

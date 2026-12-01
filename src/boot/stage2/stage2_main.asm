@@ -12,7 +12,7 @@
 %define KERNEL_FILE_SIZE   0x10000          ; kernel.binの大きさ 64KB
 
 bits 16
-org 0x8000 ;  0x0000:0x8000 に読み込まれている前提（VBR/CDBOOTがここへ読み込む)
+org 0x8000 ;  0x0800:0x0000 に読み込まれている前提（VBR/CDBOOTがここへ読み込む)
 
     jmp start
     vbe_info: dd 0 ; modeinfoの先頭アドレス 後続のカーネル(C言語)より参照する

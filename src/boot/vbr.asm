@@ -52,7 +52,8 @@ real_start:
     jc   load_error
 
     ; POSTへ飛ぶ
-    jmp  0x0000:0x8000
+    ;jmp  0x0000:0x8000
+    jmp  0x0800:0x0000
 
 ; === DAP (Disk Address Packet) ===
 dap_kernel:
