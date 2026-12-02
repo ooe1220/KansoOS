@@ -1,19 +1,19 @@
 ; ============================================================
-; ATAPI 拡張読み込みドライバ
+; ATAPI extended read driver
 ;
-; DS:SIがDAP構造体を指しているためこの2つのレジスタは変更厳禁
-; DAP 構造体配置 (DS:SI 基準点):
-; +0x00 : db 0x10        ; 大きさ (16バイト)
-; +0x01 : db 0x00        ; 予約
-; +0x02 : dw sectors     ; 読み込むセクタ数
-; +0x04 : dw offset     ; バッファオフセット
-; +0x06 : dw segment    ; バッファセグメント
-; +0x08 : dd lba_low    ; LBA 下位32bit
-; +0x0C : dd lba_high   ; LBA 上位32bit
+; DS:SI points to the DAP. Preserve both registers.
+; DAP layout (relative to DS:SI):
+; +0x00 : db 0x10        ; Size (16 bytes)
+; +0x01 : db 0x00        ; Reserved
+; +0x02 : dw sectors     ; Number of sectors to read
+; +0x04 : dw offset     ; Buffer offset
+; +0x06 : dw segment    ; Buffer segment
+; +0x08 : dd lba_low    ; Low 32 bits of the LBA
+; +0x0C : dd lba_high   ; High 32 bits of the LBA
 ;
-; ※ ATAPI(CD/DVD)は1セクタ=2048byte。
-;    DAPの sectors は「2048byteセクタ数」として扱う（ATA側の512byteと異なる）
-;    CDB(READ10)のLBAは2048byte単位 = DAP +0x08 をそのまま使う
+; ATAPI (CD/DVD) uses 2048-byte sectors.
+; Interpret the DAP sector count in 2048-byte units (ATA uses 512-byte units).
+; READ(10) addresses 2048-byte blocks, so use the LBA at DAP+0x08 directly.
 ; ============================================================
 
 %define ATA_DATA    0x170
@@ -37,16 +37,16 @@
 ; ------------------------------------------------------------
 ; atapi_secter_read
 ;   DS:SI -> DAP
-;   DAPのセクタ数分だけ2048byteずつ ES:BX へ読み込む
+; Read the requested number of 2048-byte sectors into ES:BX.
 ; ------------------------------------------------------------
 atapi_secter_read:
     pusha
     push es
 
-    ; セクタ数をDAPから（ループカウンタ用にCXへ）
-    movzx cx, word [si+2]       ; DAP+2 = セクタ数
+    ; Load the sector count from the DAP into CX for the loop.
+    movzx cx, word [si+2]       ; DAP+2 = sector count
     test cx, cx
-    jz  .error                  ; 0ならエラー
+    jz  .error                  ; A zero sector count is an error.
 
     mov bx, [si+4]              ; BX = DAP+0x04 (offset)
     mov ax, [si+6]              ; AX = DAP+0x06 (segment)
@@ -54,21 +54,21 @@ atapi_secter_read:
 
 .next_sector:
     push cx
-    push bx                     ; このセクタの宛先 ES:BX を保持
+    push bx                     ; Save ES:BX, the destination for this sector.
 
-    ; DS:SI(DAP) は変更厳禁。LBAは DAP+0x08 から取り直して渡す
-    mov ax, [si+0x08]           ; LBA 下位16bit
-    mov dx, [si+0x0A]           ; LBA 上位16bit
-    call atapi_read_sector      ; ES:BX へ 1セクタ(2048B) 読む
+    ; Preserve DS:SI (DAP). Reload the LBA from DAP+0x08 before passing it to the reader.
+    mov ax, [si+0x08]           ; Low 16 bits of the LBA
+    mov dx, [si+0x0A]           ; High 16 bits of the LBA
+    call atapi_read_sector      ; Read one sector (2048 bytes) into ES:BX.
 
-    pop bx                      ; 宛先を戻して 2048 進める
+    pop bx                      ; Restore the destination and advance it by 2048 bytes.
     add bx, SECTOR_SIZE
     pop cx
-    jc  .error                  ; エラーなら終了
+    jc  .error                  ; Exit on error.
 
-    inc dword [si+0x08]         ; DAPのLBA下位を+1
+    inc dword [si+0x08]         ; Increment the low half of the DAP LBA.
     jnz .no_lba_hi
-    inc dword [si+0x0C]         ; 繰り上がり時のみ上位を+1
+    inc dword [si+0x0C]         ; Increment the high half only on carry.
 .no_lba_hi:
 
     dec cx
@@ -87,24 +87,24 @@ atapi_secter_read:
     iret
 
 ; ------------------------------------------------------------
-; atapi_read_sector : 1セクタ(2048B)読む
-;   入力: DX:AX = LBA (下位32bit)、ES:BX = バッファ
-;   返り: CF=0 成功 / CF=1 失敗
-;   ※ DS:SI(DAP) は破壊しない
+; atapi_read_sector: Read one sector (2048 bytes).
+; Input: DX:AX = LBA (low 32 bits), ES:BX = buffer.
+; Return: CF=0 on success, CF=1 on failure.
+; Preserves DS:SI (DAP).
 ; ------------------------------------------------------------
 atapi_read_sector:
     pusha
     push es
     push ds
-    push si                     ; ★ DS:SI(DAP) を保護
+    push si                     ; Preserve DS:SI (DAP).
 
     push cs
-    pop  ds                     ; 作業領域(atapi_cdb)はCS内を参照
+    pop  ds                     ; Access the scratch area (atapi_cdb) through CS.
 
-    mov [atapi_lba], ax         ; LBA 下位
-    mov [atapi_lba+2], dx       ; LBA 上位
+    mov [atapi_lba], ax         ; Low half of the LBA
+    mov [atapi_lba+2], dx       ; High half of the LBA
 
-    ; --- CDB(READ10) を構築 ---
+    ; --- Build the READ(10) CDB ---
     mov byte [atapi_cdb+0], CMD_READ_10
     mov byte [atapi_cdb+1], 0
     mov al, [atapi_lba+3]
@@ -117,14 +117,14 @@ atapi_read_sector:
     mov [atapi_cdb+5], al       ; LBA[7:0]
     mov byte [atapi_cdb+6], 0
     mov byte [atapi_cdb+7], 0
-    mov byte [atapi_cdb+8], 1   ; 1セクタずつ読む
+    mov byte [atapi_cdb+8], 1   ; Read one sector at a time.
     mov byte [atapi_cdb+9], 0
     mov byte [atapi_cdb+10], 0
     mov byte [atapi_cdb+11], 0
 
-    mov di, bx                  ; DI = バッファオフセット（ES は不変）
+    mov di, bx                  ; DI = buffer offset (ES is unchanged).
 
-    ; --- BSY と DRQ が両方下りるまで待つ ---
+    ; --- Wait for both BSY and DRQ to clear ---
     mov dx, ATA_CMD
 .wait_idle:
     in  al, dx
@@ -151,7 +151,7 @@ atapi_read_sector:
     out dx, al
     call io_wait
 
-    ; --- PACKET 発行 ---
+    ; --- Issue PACKET ---
     mov dx, ATA_CMD
     mov al, CMD_PACKET
     out dx, al
@@ -160,7 +160,7 @@ atapi_read_sector:
     call wait_drq
     jc  .fail
 
-    ; --- CDB(12B=6word) 送出 ---
+    ; --- Send the CDB (12 bytes, 6 words) ---
     mov dx, ATA_DATA
     mov si, atapi_cdb
     mov cx, 6
@@ -177,7 +177,7 @@ atapi_read_sector:
     test al, ST_DRQ
     jz  .fail
 
-    ; --- 実際の転送バイト数 ---
+    ; --- Actual transfer size in bytes ---
     mov dx, ATA_BC_LOW
     in  al, dx
     mov cl, al
@@ -190,11 +190,11 @@ atapi_read_sector:
 .use_default:
     mov cx, SECTOR_SIZE
 .limit_ok:
-    and cx, 0xFFFE              ; 偶数へ
+    and cx, 0xFFFE              ; Round down to an even byte count.
 
-    ; --- ES:DI へ転送 ---
+    ; --- Transfer to ES:DI ---
     mov dx, ATA_DATA
-    shr cx, 1                   ; word数
+    shr cx, 1                   ; Word count
 .recv_loop:
     in  ax, dx
     mov es:[di], ax
@@ -213,7 +213,7 @@ atapi_read_sector:
     ret
 
 ; ------------------------------------------------------------
-; wait_drq : DRQが立つまで待つ（ERR時はCF=1）
+; wait_drq: Wait for DRQ to be set (CF=1 on ERR).
 ; ------------------------------------------------------------
 wait_drq:
     mov dx, ATA_CMD
@@ -236,7 +236,7 @@ io_wait:
     ret
 
 ; ------------------------------------------------------------
-; 作業領域（DAPではない、ドライバ内部の一時領域）
+; Driver-local scratch storage, separate from the DAP.
 ; ------------------------------------------------------------
     align 2
 atapi_lba:  dd 0

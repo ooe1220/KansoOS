@@ -44,10 +44,10 @@ void fat16_init(void);
 /* dir / ls */
 void fs_dir_list(void);
 
-// ファイル名を8.3形式に変換　例）"test2.bin"→"TEST2   BIN"
+// Convert a filename to 8.3 format (e.g. "test2.bin" → "TEST2   BIN").
 void to_83_format(const char* filename, char* result);
 
-// ファイルを検索して情報を取得
+// Find a file and retrieve its metadata.
 int fat16_find_file(const char* filename, uint32_t* start_cluster, uint32_t* file_size);
 
 void fs_dir_list(void);

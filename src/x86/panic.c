@@ -16,7 +16,7 @@ void cpu_exception_11(void) { kputs("KERNEL PANIC! Exception #11\n"); while (1) 
 void cpu_exception_12(void) { kputs("KERNEL PANIC! Exception #12\n"); while (1) asm volatile("hlt"); }
 void cpu_exception_13(void) { kputs("KERNEL PANIC! Exception #13\n"); while (1) asm volatile("hlt"); }
 
-// CPUがエラーコードをスタックに積む、HALTを止める場合はずれないように注意
+// The CPU pushes an error code. Keep the stack layout correct if execution is allowed to continue past the halt.
 void cpu_exception_14(void) {
     uint32_t cr2;
     asm volatile("mov %%cr2, %0" : "=r"(cr2));

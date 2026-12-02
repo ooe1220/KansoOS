@@ -33,7 +33,7 @@ static const struct pci_dev_ent {
     { 0x8086, 0x3580, "6300ESB PATA/SATA IDE"         },
     { 0x8086, 0x3582, "6300ESB SATA AHCI"             },
     { 0x8086, 0x3584, "6300ESB SATA Storage"          },
-    { 0x0000, 0x0000, NULL }                        /* 終端 */
+    { 0x0000, 0x0000, NULL }                        /* End marker */
 };
 
 static const struct pci_ven_ent {
@@ -58,7 +58,7 @@ const char *pci_device_name(uint16_t vid, uint16_t did)
     for (int i = 0; dev_table[i].name; i++)
         if (dev_table[i].vendor == vid && dev_table[i].device == did)
             return dev_table[i].name;
-    return "Unknown device";   /* 見つからない時 */
+    return "Unknown device";   /* No matching device */
 }
 
 #define PCI_CONFIG_ADDR  0xCF8
@@ -85,11 +85,11 @@ static void pci_print_bars(uint8_t bus, uint8_t dev, uint8_t fn)
 
         uint32_t orig = pci_read32(bus, dev, fn, off);
 
-        /* BAR 未実装（0）はスキップ */
+        /* Skip unimplemented BARs (0). */
         if (orig == 0 || orig == 0xFFFFFFFF)
             continue;
 
-        /* サイズ判定：全ビット1を書いて読む */
+        /* Probe the size by writing all ones and reading the value back. */
         outl(PCI_CONFIG_ADDR,
              (1u << 31) |
              ((uint32_t)bus << 16) |
@@ -100,7 +100,7 @@ static void pci_print_bars(uint8_t bus, uint8_t dev, uint8_t fn)
 
         uint32_t val = pci_read32(bus, dev, fn, off);
 
-        /* 元に戻す（重要） */
+        /* Restore the original value. */
         outl(PCI_CONFIG_ADDR,
              (1u << 31) |
              ((uint32_t)bus << 16) |
@@ -125,7 +125,7 @@ static void pci_print_bars(uint8_t bus, uint8_t dev, uint8_t fn)
                     bar, base, size,
                     (val & (1 << 3)) ? " (64bit)" : "");
 
-            /* 64bit BAR なら次の BAR も消費する */
+            /* A 64-bit BAR also consumes the next BAR slot. */
             if ((val & 0x6) == 0x4) {  // type=64bit
                 bar++;
             }
@@ -134,7 +134,7 @@ static void pci_print_bars(uint8_t bus, uint8_t dev, uint8_t fn)
 }
 
 
-//重くなるのでバス0のみ
+// Scan only bus 0 to limit overhead.
 void pci_scan(void)
 {
     for (uint8_t dev = 0; dev < 32; dev++) {
@@ -144,7 +144,7 @@ void pci_scan(void)
             uint16_t device = id >> 16;
 
             if (vendor == 0xFFFF) {
-                // デバイスが無い。fn==0ならdev自体が空
+                // No function is present. If fn==0, the entire device slot is empty.
                 if (fn == 0) break;
                 continue;
             }
@@ -162,7 +162,7 @@ void pci_scan(void)
                     pci_device_name(vendor, device),
                     cls, sub);
 
-            /* ★BAR 表示 */
+            /* Display BARs. */
             pci_print_bars(0, dev, fn);
         }
     }

@@ -1,19 +1,19 @@
 
-; モード13は開発途中
+; Mode 13 support is in development.
 vga_mode13_init:
     cld
 
     mov dx, 0x3C2          ; MOR
-    mov al, 0x63           ; ← Mode13 は 0x63
+    mov al, 0x63           ; Mode 13 uses 0x63.
     out dx, al
 
-    mov dx, 0x3C4          ; Sequencer (4個)
+    mov dx, 0x3C4          ; Sequencer (4 registers)
     mov si, mode13_seq_data
     mov cx, 4
     call vga_write_regs
 
 
-    mov dx, 0x3D4 ; Index 0x11 の Bit 7 を 0 にして書き込み禁止を解除
+    mov dx, 0x3D4 ; Clear bit 7 at index 0x11 to disable write protection.
     mov al, 0x11
     out dx, al
     inc dx
@@ -22,17 +22,17 @@ vga_mode13_init:
     out dx, al
     dec dx
     
-    mov dx, 0x3D4          ; CRTC (24個)
+    mov dx, 0x3D4          ; CRTC (24 registers)
     mov si, mode13_crtc_data
     mov cx, 24
     call vga_write_regs
 
-    mov dx, 0x3CE          ; Graphics Controller (9個)
+    mov dx, 0x3CE          ; Graphics Controller (9 registers)
     mov si, mode13_grap_data
     mov cx, 9
     call vga_write_regs
 
-    mov si, mode13_attr_data ; Attribute (20個)
+    mov si, mode13_attr_data ; Attribute Controller (20 registers)
     mov cx, 20
     call vga_attr_write
 
@@ -40,11 +40,11 @@ vga_mode13_init:
     
     mov dx, 0x3C0
     mov al, 0x20
-    out dx, al        ; AC のビデオ出力を有効化
+    out dx, al        ; Enable video output on the Attribute Controller.
     
     ;;;;;;;;;;;;;;;
 mov dx, 0x3C4
-mov ax, 0x0F02      ; SR02: 全平面書き込み許可（Chain4 下では実質無視されるが慣例）
+mov ax, 0x0F02      ; SR02: Enable writes to all planes (conventional setting, effectively ignored with Chain 4).
 out dx, ax
 mov ax, 0x0E04      ; SR04: Chain4 = 1, Extended Mem = 1
 out dx, ax
@@ -54,24 +54,24 @@ mov ax, 0x0005      ; GC05: Write Mode 2
 out dx, ax
 mov ax, 0x0506      ; GC06: Map A0000, Chain4 = 1
 out dx, ax
-mov ax, 0x0F08      ; GC08: Bit Mask = 全ビット（書き込み時に 0 で塗れなくなるのを防ぐ）
+mov ax, 0x0F08      ; GC08: Enable all bits in the bit mask so writes can also clear pixels.
 out dx, ax
     ;;;;;;;;;;;;;;;;
     
     ret
 
 vga_mode3_init:
-    cld ; 方向フラグ前進
+    cld ; Clear the direction flag for forward string operations.
      
     ;======================================================================
-    ; Miscellaneous Output Register（MOR）設定
+    ; Set the Miscellaneous Output Register (MOR).
     ;======================================================================
     mov dx, 0x3C2
     mov al, 0x67
     out dx, al
 
     ;======================================================================
-    ; Sequencer設定
+    ; Configure the Sequencer.
     ;======================================================================
     mov dx, 0x3C4
     mov si, mode3_seq_data
@@ -79,9 +79,9 @@ vga_mode3_init:
     call vga_write_regs
     
     ;======================================================================
-    ; CRTC設定
+    ; Configure the CRTC.
     ;======================================================================
-    mov dx, 0x3D4 ; Index 0x11 の Bit 7 を 0 にして書き込み禁止を解除
+    mov dx, 0x3D4 ; Clear bit 7 at index 0x11 to disable write protection.
     mov al, 0x11
     out dx, al
     inc dx
@@ -91,11 +91,11 @@ vga_mode3_init:
     dec dx
     
     mov si, mode3_crtc_data
-    mov cx, 25      ; 0x18 までなので 25個
+    mov cx, 25      ; 25 registers, through index 0x18
     call vga_write_regs
 
     ;======================================================================
-    ; Graphics Controller設定
+    ; Configure the Graphics Controller.
     ;======================================================================
     mov dx, 0x3CE
     mov si, mode3_grap_data
@@ -103,13 +103,13 @@ vga_mode3_init:
     call vga_write_regs
     
     ;======================================================================
-    ; ATTR設定
+    ; Configure the Attribute Controller.
     ;======================================================================  
     mov si, mode3_attr_data
     call vga_attr_write
     
     ;======================================================================
-    ; パレット設定 → [配線を Plane2 に切替] → 字体登録 → [テキスト用に復帰]
+    ; Set the palette, map plane 2, load the font, then restore the text-mode mapping.
     ;======================================================================
     call set_palette
     call vga_plane2_font_open
@@ -117,7 +117,7 @@ vga_mode3_init:
     call vga_restore_textplane
     
     ;====================================================================== 
-    ; 映像出力を有効化
+    ; Enable video output.
     ;====================================================================== 
     mov dx, 0x3C0 
     mov al, 0x20
@@ -126,36 +126,36 @@ vga_mode3_init:
     ret
 
 ;======================================================================
-; パレット設定
+; Set the palette.
 ;======================================================================
 
 set_palette:
     mov dx, 0x03C8      ; DAC Address Write Mode Register
-    mov al, 0           ; インデックス0から開始
+    mov al, 0           ; Start at index 0.
     out dx, al
 
     mov dx, 0x03C9      ; DAC Data Register
-    mov si, palette    ; データのアドレスをSIにロード
-    mov cx, 64 * 3      ; 64色 * RGB(3バイト) = 192バイト
+    mov si, palette    ; Load the data address into SI.
+    mov cx, 64 * 3      ; 64 colors * 3 RGB bytes = 192 bytes
 
 set_palette_loop:
-    lodsb               ; [ds:si]から1バイト読み込んでALへ、SI
-    out dx, al          ; ポート0x03C9に書き込み
+    lodsb               ; Load one byte from [DS:SI] into AL and advance SI.
+    out dx, al          ; Write to port 0x03C9.
     loop set_palette_loop
     
     ret
     
 
 ;------------------------------------------------------------
-; 汎用 VGA レジスタ書き込み
-;   DX   = Index ポート (Data は DX+1)
-;   DS:SI = データ表
-;   CX   = 件数
-;   破壊: AL, SI, CX, BL（DX は元の値に戻る）
+; Generic VGA register write routine
+; DX = index port (data port is DX+1)
+; DS:SI = data table
+; CX = entry count
+; Clobbers AL, SI, CX, and BL. Restores DX.
 ;------------------------------------------------------------
 vga_write_regs:
-    push dx             ; 退避
-    xor bl, bl          ; 索引
+    push dx             ; Save DX.
+    xor bl, bl          ; Register index
 .wr_loop:
     mov al, bl
     out dx, al
@@ -163,16 +163,16 @@ vga_write_regs:
     lodsb               ; AL ← [DS:SI] SI++
     out dx, al
 
-    dec dx              ; Index ポートへ戻す
+    dec dx              ; Return to the index port.
     inc bl
     loop .wr_loop
 
-    pop dx              ; dx を復元
+    pop dx              ; Restore DX.
     ret
 
 
 ;======================================================================
-; 字体登録
+; Load the font.
 ;======================================================================
 register_char:
     mov ax, cs
@@ -180,24 +180,24 @@ register_char:
     mov ax, 0xA000
     mov es, ax
 
-    mov di, 0                   ; 'A' の書き込み開始位置
-    mov si, font_8x16           ; メモリ上のフォントデータ先頭
-    mov cx, 256                   ; ASCII 256文字分
+    mov di, 0                   ; Start offset for writing 'A'.
+    mov si, font_8x16           ; Start of the font data in memory.
+    mov cx, 256                   ; 256 character slots
 
 .loop_copy:
-    push cx                     ; 外側ループのカウンターを保存
+    push cx                     ; Save the outer loop counter.
     
-    ; --- 1文字分のフォントデータ(16バイト)をコピー ---
+    ; --- Copy 16 bytes of font data for one glyph ---
     mov cx, 16
-    rep movsb                   ; ds:si から es:di へ16バイト転送
-                                ; 実行後、siは次のフォントへ、diは+16進む
+    rep movsb                   ; Copy 16 bytes from DS:SI to ES:DI.
+                                ; SI now points to the next glyph, and DI has advanced by 16 bytes.
 
-    ; --- 1文字は32バイト占拠する。8×16字体は16バイトしか使用しない為、残りの16バイトを飛ばす ---
-    ; 今 di は 16バイト進んだ状態なので、残り16バイト飛ばす
+    ; --- Each glyph slot occupies 32 bytes. An 8×16 glyph uses 16 bytes, so skip the remaining 16. ---
+    ; DI has advanced by 16 bytes. Skip the next 16 bytes.
     add di, 16                  
     
-    pop cx                      ; カウンターを戻す
-    loop .loop_copy             ; 残り文字数分繰り返す
+    pop cx                      ; Restore the loop counter.
+    loop .loop_copy             ; Repeat for the remaining glyphs.
     
     ret
 
@@ -205,18 +205,18 @@ register_char:
 ; Attribute Controller
 ;======================================================================
 vga_attr_write:
-    ; フリップフロップをリセットするために 0x3DA を Read
+    ; Read port 0x3DA to reset the flip-flop.
     mov dx, 0x3DA
     in al, dx
     
     mov dx, 0x3C0
-    mov cx, 21      ; Palette(16) + Mode Control 等(5)
+    mov cx, 21      ; Palette (16 registers), plus Mode Control and others (5 registers)
     xor bl, bl
 .attr_loop:
     mov al, bl
-    out dx, al      ; Index 書き込み
+    out dx, al      ; Write the index.
     lodsb
-    out dx, al      ; Data 書き込み
+    out dx, al      ; Write the data.
     inc bl
     loop .attr_loop
 
@@ -224,13 +224,13 @@ vga_attr_write:
 
 
 ;======================================================================
-; 字体 RAM へアクセスできるように VRAM 配線を切り替える
+; Change the VRAM mapping to access font RAM.
 ;======================================================================
 vga_plane2_font_open:
     mov dx, 0x3C4
-    mov ax, 0x0402      ; Sequencer Index 2: Plane 2 に書き込み許可
+    mov ax, 0x0402      ; Sequencer index 2: Enable writes to plane 2.
     out dx, ax
-    mov ax, 0x0704      ; Sequencer Index 4: Sequential Access (Chain4解除)
+    mov ax, 0x0704      ; Sequencer index 4: Sequential access (disable Chain 4).
     out dx, ax
 
     mov dx, 0x3CE
@@ -243,24 +243,24 @@ vga_plane2_font_open:
     ret
     
 ;======================================================================
-; 字体登録などでいじった配線を、「テキストモード用」に戻す
+; Restore the text-mode mapping after loading the font.
 ;======================================================================
 vga_restore_textplane:
     mov dx, 0x3C4
-    mov ax, 0x0302      ; Sequencer Index 2: Plane 0,1 に書き込み許可
+    mov ax, 0x0302      ; Sequencer index 2: Enable writes to planes 0 and 1.
     out dx, ax
-    mov ax, 0x0304      ; Sequencer Index 4: Odd/Even モード
+    mov ax, 0x0304      ; Sequencer index 4: Odd/even mode
     out dx, ax
 
     mov dx, 0x3CE
-    mov ax, 0x1005      ; Graphics Index 5: Odd/Even モード
+    mov ax, 0x1005      ; Graphics Controller index 5: Odd/even mode
     out dx, ax
     mov ax, 0x0E06      ; Graphics Index 6: Map to 0xB8000
     out dx, ax    
 
     ret
 
-; QEMU初期化のVGAレジスタダンプ値に基づいたデータ(CRTC 0x0E,0x0Fのカーソル以外)
+; Data from a QEMU VGA register dump after initialization, except for cursor registers CRTC 0x0E and 0x0F.
 mode3_seq_data  db 0x03, 0x00, 0x03, 0x00, 0x02
     
 mode3_crtc_data db 0x5F, 0x4F, 0x50, 0x82, 0x55, 0x81, 0xBF, 0x1F, \
@@ -286,7 +286,7 @@ mode13_attr_data db 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, \
                  0x41, 0x00, 0x0F, 0x00
                                
 palette:
-    ; 1行あたり8色（24バイト）ずつ配置
+    ; Store eight colors (24 bytes) per line.
     db 0x00,0x00,0x00, 0x00,0x00,0x2a, 0x00,0x2a,0x00, 0x00,0x2a,0x2a, 0x2a,0x00,0x00, 0x2a,0x00,0x2a, 0x2a,0x2a,0x00, 0x2a,0x2a,0x2a
     db 0x00,0x00,0x15, 0x00,0x00,0x3f, 0x00,0x2a,0x15, 0x00,0x2a,0x3f, 0x2a,0x00,0x15, 0x2a,0x00,0x3f, 0x2a,0x2a,0x15, 0x2a,0x2a,0x3f
     db 0x00,0x15,0x00, 0x00,0x15,0x2a, 0x00,0x3f,0x00, 0x00,0x3f,0x2a, 0x2a,0x15,0x00, 0x2a,0x15,0x2a, 0x2a,0x3f,0x00, 0x2a,0x3f,0x2a

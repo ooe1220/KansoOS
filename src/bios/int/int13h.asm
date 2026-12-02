@@ -6,7 +6,7 @@ int13h_handler:
     ;je atapi_secter_read
     je ata_secter_read 
 
-    ; 未対応
+    ; Unsupported
     stc
     mov ah, 0x01
     iret

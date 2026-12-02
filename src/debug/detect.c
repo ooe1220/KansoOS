@@ -11,7 +11,7 @@ int is_bare_metal(void) {
     char cpuname[48];
     get_cpu_name(cpuname);
 
-    // 先頭の空白を飛ばす
+    // Skip leading spaces.
     char *p = cpuname;
     while (*p == ' ') p++;
 

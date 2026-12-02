@@ -1,25 +1,25 @@
 
 ```
-# コンパイル（ユーザプログラム。PICにする）
+# Compile the user program as position-independent code.
 gcc -O2 -ffreestanding -march=i486 -nostdlib -fpic -m32  -c test.c -o test.o
 
-# リンク（ベースアドレスを 0 にして、相対でまとめる）
+# Link relative to a base address of 0.
 ld -m elf_i386 -nostdlib -shared -e main test.o -o test.elf
 
 objdump -d test.elf
 
 
-# GOTの中身をダンプ ここに書き換えるべきアドレスの指定箇所がある
+# Dump the GOT to see which address entries need relocation.
 objdump -s -j .got test.elf
 
-# データそのもの
+# Dump the raw data.
 objdump -s -j .data test.elf
 
-# どこに何を置くか
+# Inspect the memory layout.
 readelf -r test.elf
 ```
 
-# 広域変数の参照
+# Inspect global variable references.
 
 ```c
 int g = 0x12345678;
@@ -29,10 +29,10 @@ int main() { return g; }
 ```
 test  …/KansoOS/test/elf   master $?⇡    v15.2.0    objdump -d test.elf
 
-test.elf:     ファイル形式 elf32-i386
+test.elf:     file format elf32-i386
 
 
-セクション .text の逆アセンブル:
+Disassembly of section .text:
 
 00001000 <main>:
     1000:	e8 0e 00 00 00       	call   1013 <__x86.get_pc_thunk.ax>
@@ -47,35 +47,35 @@ test.elf:     ファイル形式 elf32-i386
 
 test  …/KansoOS/test/elf   master $?⇡    v15.2.0    objdump -s -j .got test.elf
 
-test.elf:     ファイル形式 elf32-i386
+test.elf:     file format elf32-i386
 
-セクション .got の内容:
+Contents of section .got:
  3ff0 00000000                             ....            
 
 test  …/KansoOS/test/elf   master $?⇡    v15.2.0    objdump -s -j .data test.elf
 
-test.elf:     ファイル形式 elf32-i386
+test.elf:     file format elf32-i386
 
-セクション .data の内容:
+Contents of section .data:
  4000 78563412                             xV4.            
 
 test  …/KansoOS/test/elf   master $?⇡    v15.2.0    readelf -r test.elf
 
-再配置セクション '.rel.dyn' at offset 0x170 contains 1 entry:
- オフセット 情報    型              シンボル値 シンボル名
+Relocation section '.rel.dyn' at offset 0x170 contains 1 entry:
+ Offset     Info    Type            Sym.Value  Sym.Name
 00003ff0  00000106 R_386_GLOB_DAT    00004000   g
 ```
 
 
-#  bss書き換え
+# Write to BSS.
 
 ```
-int g = 0x42;        // .data 行き（初期値あり）
-int h;               // .bss 行き（初期値0＝無指定）
-int arr[10];         // .bss 行き
+int g = 0x42;        // Placed in .data because the initializer is nonzero.
+int h;               // Placed in .bss (implicit zero initialization).
+int arr[10];         // Placed in .bss.
 
 int main() {
-    h = 1;           // .bss を使わせる（最適化で消えないように）
+    h = 1;           // Reference .bss so optimization does not remove it.
     arr[0] = 2;
     return g;
 }
@@ -85,10 +85,10 @@ int main() {
 ```
 test  …/KansoOS/test/elf   master $?⇡    v15.2.0    objdump -d test.elf
 
-test.elf:     ファイル形式 elf32-i386
+test.elf:     file format elf32-i386
 
 
-セクション .text の逆アセンブル:
+Disassembly of section .text:
 
 00001000 <main>:
     1000:	e8 26 00 00 00       	call   102b <__x86.get_pc_thunk.ax>
@@ -107,22 +107,22 @@ test.elf:     ファイル形式 elf32-i386
 
 test  …/KansoOS/test/elf   master $?⇡    v15.2.0    objdump -s -j .got test.elf
 
-test.elf:     ファイル形式 elf32-i386
+test.elf:     file format elf32-i386
 
-セクション .got の内容:
+Contents of section .got:
  3fe8 00000000 00000000 00000000           ............    
 
 test  …/KansoOS/test/elf   master $?⇡    v15.2.0    objdump -s -j .data test.elf
 
-test.elf:     ファイル形式 elf32-i386
+test.elf:     file format elf32-i386
 
-セクション .data の内容:
+Contents of section .data:
  4000 42000000                             B...            
 
 test  …/KansoOS/test/elf   master $?⇡    v15.2.0    readelf -r test.elf
 
-再配置セクション '.rel.dyn' at offset 0x1a4 contains 3 entries:
- オフセット 情報    型              シンボル値 シンボル名
+Relocation section '.rel.dyn' at offset 0x1a4 contains 3 entries:
+ Offset     Info    Type            Sym.Value  Sym.Name
 00003fe8  00000106 R_386_GLOB_DAT    00004020   arr
 00003fec  00000206 R_386_GLOB_DAT    00004000   g
 00003ff0  00000406 R_386_GLOB_DAT    00004048   h

@@ -1,6 +1,6 @@
-# 目的
+# Purpose
 
-Linux上でC言語をアセンブリへ変換すると、`__x86.get_pc_thunk`という関数が生成されることがよくあります。
+Compiling C to 32-bit x86 assembly on Linux often produces a function called `__x86.get_pc_thunk`.
 ```
 0000118d <main>:
     118d:	55                   	push   ebp
@@ -26,39 +26,39 @@ int main(void)
 }
 ```
 
-# `__x86.get_pc_thunk`の意味
+# What `__x86.get_pc_thunk` does
 
-`x86`には`mov eax, eip`という命令がありません。
-そこで`__x86.get_pc_thunk`を呼び出して`eip`(実行中の命令を指すレジスタ)の値を取得します。
+The `x86` instruction set has no `mov eax, eip` instruction.
+The compiler calls `__x86.get_pc_thunk` to obtain a code address from the instruction pointer.
 
-`call`命令を実行するとCPUは自動的に`call`命令が配置されている位置のアドレスをスタックに積んで、指定したアドレスへ跳びます。
-実質`call add` = `push 現在アドレス jmp 指定アドレス`です。
+A `call` pushes the address of the following instruction and jumps to the specified target.
+Conceptually, `call target` pushes the return address and jumps to target.
 
-`__x86.get_pc_thunk`の中身を見てみるとスタックから返りアドレスを取り出してEAXレジスタに格納しています。
+`__x86.get_pc_thunk` loads that return address from the stack into EAX.
 ```
 000011a5 <__x86.get_pc_thunk.ax>:
     11a5:	8b 04 24             	mov    eax,DWORD PTR [esp]
     11a8:	c3                   	ret    
 ```
 
-# main関数内での作用
+# How main uses the thunk
 
-広域変数`global_var`を使用しています。`global_var`のアドレスは`got`に格納されており、この変数を参照するには、現在地からのオフセットで指定します。
+The code uses the global variable `global_var`. It locates the variable using an offset from the Global Offset Table (GOT).
 
-GOTのアドレスは以下の通り。
+The GOT address is shown below.
 ```
  [Nr] Name              Type            Addr     Off    Size   ES Flg Lk Inf Al
  [22] .got              PROGBITS        00003fdc 002fdc 000024 04  WA  0   0  4
 ```
 
-main中では`1195`を取得する為に`__x86.get_pc_thunk.ax`を呼び出しています。
+In main, the call to `__x86.get_pc_thunk.ax` obtains `1195`.
 ```
     1190:	e8 10 00 00 00       	call   11a5 <__x86.get_pc_thunk.ax>
     1195:	05 47 2e 00 00       	add    eax,0x2e47
     119a:	8b 80 2c 00 00 00    	mov    eax,DWORD PTR [eax+0x2c]
 ```
 
-以下の様に足すとGOTを指すことが出来ます。
+Adding the displacement as shown below yields the GOT address.
 ```
  0x1195
 +0x2e47
@@ -66,7 +66,7 @@ main中では`1195`を取得する為に`__x86.get_pc_thunk.ax`を呼び出し�
  0x3fdc
 ```
 
-# GOTの中身
+# GOT-relative access
 
 ```
 test@test-fujitsu:~/kaihatsu/ctest$ readelf -S test.out | grep got
@@ -77,7 +77,7 @@ test@test-fujitsu:~/kaihatsu/ctest$ readelf -S test.out | grep got
 ```
 test@test-fujitsu:~/kaihatsu/ctest$ objdump -s -j .got test.out
 
-test.out：     文件格式 elf32-i386
+test.out:     file format elf32-i386
 
 Contents of section .got:
  3fdc e43e0000 00000000 00000000 46100000  .>..........F...
@@ -86,25 +86,25 @@ Contents of section .got:
 test@test-fujitsu:~/kaihatsu/ctest$ 
 ```
 
-`mov eax,DWORD PTR [eax+0x2c]`はGOTの中身を参照しているのではなく、
-GOTを基準アドレスとして global_var の実体位置を計算しています。
-そのため、GOT開始アドレス`0x3fdc`に`0x2c`を加算すると、`global_var`が配置されているアドレスになります。
+`mov eax,DWORD PTR [eax+0x2c]` uses the GOT address as its base,
+then loads global_var directly from the calculated address.
+Adding `0x2c` to the GOT base `0x3fdc` yields the address of `global_var`.
 
 3fdc + 0x2c = 4008
 
-この場所を見てみると`int global_var = 5;`の初期値と一致します。
+The bytes at that address match the initializer in `int global_var = 5;`.
 ```
 test@test-fujitsu:~/kaihatsu/ctest$ objdump -s --start-address=0x4000 --stop-address=0x4020 test.out
 
-test.out：     文件格式 elf32-i386
+test.out:     file format elf32-i386
 
 Contents of section .data:
  4000 00000000 04400000 05000000           .....@......
 ```
 
-# 他のレジスタ向けの関数
+# Thunks for other registers
 
-今回は`EAX`向けの関数を使用する機械語が生成されましたが、対象レジスタに応じて以下のような関数も生成されます。
+This example uses a thunk for `EAX`. The compiler also generates variants for other destination registers.
 
 ```
 00001090 <__x86.get_pc_thunk.bx>:

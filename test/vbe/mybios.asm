@@ -1,5 +1,5 @@
 [bits 16]
-org 0x0000 ; BIOSは0xF0000-0xFFFFFの64KB
+org 0x0000 ; The BIOS occupies 64 KB at 0xF0000–0xFFFFF.
 
 bios_start:
 
@@ -60,15 +60,15 @@ bios_start:
     mov ax, 0x00C1
     out dx, ax
     
-    ; GDT読み込み
+    ; Load the GDT.
     lgdt [gdt_descriptor]
     
-    ; 32bitモード有効化
+    ; Enable 32-bit protected mode.
     mov eax, cr0
     or eax, 1
     mov cr0, eax
     
-    ; 32ビットコードへ跳ぶ
+    ; Jump to 32-bit code.
     ;jmp 0x08:pm_start
     jmp dword 0x08:(0xF0000 + pm_start)
     
@@ -106,23 +106,23 @@ pm_start:
     mov ss, ax
     mov esp, 0x9FC00
     
-    mov edi, 0xE0000000    ; VRAMアドレス
-    mov ecx, 800*600          ; 横幅
-    mov ax, 0x001F         ; RGB565: 青
+    mov edi, 0xE0000000    ; VRAM address
+    mov ecx, 800*600          ; Pixel count for the display
+    mov ax, 0x001F         ; RGB565: Blue
 
 .draw_blue_line:
-    mov word [edi], ax     ; 1ピクセル描画
-    add edi, 2             ; 次のピクセルへ
+    mov word [edi], ax     ; Draw one pixel.
+    add edi, 2             ; Advance to the next pixel.
     loop .draw_blue_line
     
 jmp $
 
-; Reset Vector を FFF0 に置く
+; Place the reset vector at FFF0.
 times 0xFFF0-($-$$) db 0xFF
 
 reset_vector:
     jmp 0xF000:bios_start
 
-; ROMを64KBに揃える
+; Pad the ROM to 64 KB.
 times 65536-($-$$) db 0xFF
 

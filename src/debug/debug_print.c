@@ -6,7 +6,7 @@
 #include "debug/detect.h"
 
 /*
- 実機の場合はシリアルポートが無いため画面に出す
+ On physical hardware, print to the screen because there is no serial port.
 */
 static void debug_putc(char c){
     if (is_bare_metal()){
@@ -79,15 +79,15 @@ void debug_printf(const char* format, ...) {
     }
 }
 
-//ESPの確認　関数化不可、デバッグ箇所へ貼る
+// Check ESP. Paste this at the debug site because calling a function changes the stack.
 /*
     uint32_t esp;
     asm volatile ("mov %%esp, %0" : "=r"(esp));
     serial_print("ESP = 0x%x\n", esp);
 */
 
-// esp自体はこの関数が変更するが、何か関数呼ぶ前後で相対的に一致するかは確認できる
-// -O2してはいけない。
+// This function changes ESP, but it can still check whether the relative stack position matches before and after a call.
+// Do not compile with -O2.
 void debug_dump_regs(void) {
     uint32_t eax, ebx, ecx, edx, esi, edi, ebp, esp, eip, eflags;
     uint16_t cs, ds, es, fs, gs;
@@ -100,7 +100,7 @@ void debug_dump_regs(void) {
     asm volatile ("mov %%edi, %0" : "=r"(edi));
     asm volatile ("mov %%ebp, %0" : "=r"(ebp));
     asm volatile ("mov %%esp, %0" : "=r"(esp));
-    // eip = [ebp + 4]（call がスタックに積んだ戻りアドレス）
+    // EIP = [EBP + 4], the return address pushed by CALL.
     eip = *(uint32_t*)(ebp + 4);
     asm volatile ("pushf; pop %0" : "=r"(eflags));
     asm volatile ("mov %%cs, %0" : "=r"(cs));
@@ -136,14 +136,14 @@ void debug_dump_mem(uint32_t addr, int bytes) {
     }
 }
 
-// 呼び方
+// Usage
 // uint32_t esp;
 // asm volatile ("mov %%esp, %0" : "=r"(esp));
 // debug_dump_stack(esp, 32, 32);
 void debug_dump_stack(uint32_t esp, int below, int above) {
     debug_printf("--- stack dump (esp=0x%x) ---\n", esp);
     
-    // 下側（高アドレス側、これより前に積まれてたもの）
+    // Higher addresses, holding data already pushed
     if (above > 0) {
         debug_printf("above esp:\n");
         uint32_t addr = esp + 4;
@@ -153,7 +153,7 @@ void debug_dump_stack(uint32_t esp, int below, int above) {
         }
     }
     
-    // 上側（低アドレス側、これから使われる領域）
+    // Lower addresses, available for subsequent pushes
     if (below > 0) {
         debug_printf("below esp:\n");
         int i;

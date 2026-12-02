@@ -5,10 +5,10 @@
 #include "drivers/ata.h"
 #include "drivers/block.h"
 
-/* ルートファイルシステムをマウントする（起動デバイス判定 → FS 選択までやる） */
+/* Mount the root filesystem by identifying the boot device and selecting its filesystem. */
 void fs_mount_root(void);
 
-/* fs_mount.c が持っているマウント状態を見えるようにする */
+/* Expose the mount state owned by fs_mount.c. */
 extern block_dev_t *g_fs_blk;
 
 #endif

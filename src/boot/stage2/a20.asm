@@ -1,5 +1,5 @@
 bits 16
-; A20を有効化する
+; Enable A20.
 
 a20_enable:
 
@@ -13,31 +13,31 @@ a20_enable:
 a20_enable_8042:
 .wait_input_empty:
     in   al, 0x64
-    test al, 00000010b   ; 8042 input buffer が空になるまで待つ
+    test al, 00000010b   ; Wait for the 8042 input buffer to empty.
     jnz  .wait_input_empty
 
-    mov  al, 0xD0        ; 出力ポート読み出し
+    mov  al, 0xD0        ; Read Output Port command
     out  0x64, al
 
 .wait_output_full:
     in   al, 0x64
-    test al, 00000001b   ; 8042 output buffer に溜まるまで待つ 
+    test al, 00000001b   ; Wait for data in the 8042 output buffer.
     jz   .wait_output_full
 
-    in   al, 0x60        ; 出力ポート読み出し
-    or   al, 00000010b   ; A20 (bit1) を立てる
+    in   al, 0x60        ; Read the output port value.
+    or   al, 00000010b   ; Set A20 (bit 1).
     
-    mov  ah, al          ; 値を退避
+    mov  ah, al          ; Save the value.
 
 .wait_input_empty2:
     in   al, 0x64
     test al, 00000010b
     jnz  .wait_input_empty2
 
-    mov  al, 0xD1        ; 出力ポート書き込み
+    mov  al, 0xD1        ; Write Output Port command
     out  0x64, al
     
-    mov  al, ah          ; 値を戻す
+    mov  al, ah          ; Restore the value.
     out  0x60, al
 
     ret
@@ -70,13 +70,13 @@ a20_check:
     mov di, 0x0510
     mov byte [es:di], 0x55
 
-    ; 0x0000:0x0500 を読み出し
+    ; Read from 0x0000:0x0500.
     xor ax, ax
     mov ds, ax
     mov di, 0x0500
     mov al, [ds:di]
 
-    ; 比較
+    ; Compare.
     cmp al, 0x55
     je .a20_off
 

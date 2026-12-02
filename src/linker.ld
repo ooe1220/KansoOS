@@ -1,7 +1,7 @@
 ENTRY(start)
 
 SECTIONS {
-    /* カーネル配置アドレス */
+    /* Kernel load address */
     . = 0x200000;
 
     .text : {

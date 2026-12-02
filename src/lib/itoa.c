@@ -1,7 +1,7 @@
 /**
- * 符号付き整数を文字列に変換
- * @param value 入力整数
- * @param buffer 出力文字列バッファ
+ * Convert a signed integer to a string.
+ * @param value Input integer
+ * @param buffer Output string buffer
  */
 void itoa(int value, char *buffer) {
     char temp[12];

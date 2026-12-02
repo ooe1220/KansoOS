@@ -20,10 +20,10 @@ int main() {
 }
 ```
 
-# 関数内での引数の取り出し
+# Reading arguments in the callee
 ```
-ebp 旧ebp
-ebp+4 戻りアドレス
+ebp saved EBP
+ebp+4 return address
 ebp+8 a1
 ebp+12(c) b1
 ebp+16(10) c1
@@ -64,9 +64,9 @@ d1
     11c2:	c3                   	ret  
 ```
 
-# 引数の設定
-引数は右から左に向かってスタックに積まれる。
-引数分のスタックは呼び出し側(`add esp,0x10`)で復元される。
+# Passing arguments
+The caller pushes arguments from right to left.
+The caller reclaims argument space with `add esp,0x10`.
 
 ```
 000011c3 <main>:

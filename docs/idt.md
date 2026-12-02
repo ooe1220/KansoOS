@@ -1,25 +1,25 @@
-# IDTとは
+# The IDT
 
-IDT（Interrupt Descriptor Table）は、CPU に割り込みが発生した際に「どの関数（ハンドラ）を実行するか」を決定するための表である。
+The Interrupt Descriptor Table (IDT) tells the CPU which handler to execute when an interrupt occurs.
 
-# PICとの関係
+# Relationship to the PIC
 
-PIC は割り込み番号を CPUに通知するが、
-その番号を受け取った CPU は、IDTを参照して対応する割り込みハンドラを呼び出す。
-PIC は「番号を出す」役割、IDT は「番号に対応する処理を決める」役割を持つ。
+The PIC supplies an interrupt vector to the CPU.
+The CPU uses that vector to look up and invoke the corresponding interrupt handler in the IDT.
+The PIC supplies the vector, and the IDT maps it to the handler.
 
-# IDTの構造
+# IDT layout
 
-IDT表は最大 256 個の要素を持ち、それぞれの要素には以下の情報が含まれている。
+The IDT can hold up to 256 entries. Each entry contains
 
-- 実行する割り込み関数(ハンドラ)のアドレス
-- 使用するコードセグメント(GDT解説参照)
-- 割り込みゲートの種類
-- 呼び出し可能な特権レベル
+- The address of the interrupt handler
+- The code segment to use (see the GDT documentation)
+- The gate type
+- The privilege level required to invoke the gate
 
-# OS中で実装している構造体
+# Structure used by KansoOS
 
-上記の情報を OS 内で扱うために、簡素OSでは以下のような構造体を定義している。
+KansoOS defines the following structure to represent this information.
 ```c
 struct idt_entry {
     uint16_t offset_low;
@@ -29,43 +29,43 @@ struct idt_entry {
     uint16_t offset_high;
 } __attribute__((packed));
 ```
-この構造体がIDT表の1要素に相当し、割り込み番号毎に1つずつ用意される。
+The structure represents one IDT entry. There is one entry per interrupt vector.
 
 ## offset_low / offset_high
 
-割り込みハンドラのアドレスは 32bit だが、IDT形式では16bitずつに分割して保存されている。
-- offset_low : アドレスの下位 16bit
-- offset_high : アドレスの上位 16bit
-`offset_high << 16 | offset_low`の様に計算することで32ビットのアドレスが復元出来る。
-つまりoffset_low と offset_high は1つのアドレスを上下に分けて保存しているだけ
+The handler address is 32 bits. The IDT entry stores it in two 16-bit fields.
+- offset_low : low 16 bits of the address
+- offset_high : high 16 bits of the address
+Reconstruct the 32-bit address with `offset_high << 16 | offset_low`.
+Together, offset_low and offset_high hold the two halves of a single address.
 
 
 ## selector
 
-selector には、割り込みハンドラを実行するためのコードセグメントを指定する。
-詳しくはGDTの解説を参照。
+The selector field identifies the code segment in which the interrupt handler executes.
+See the GDT documentation for details.
 
 ## type_attr
 
-type_attr には、以下のような情報がまとめて入っている。
-- この割り込みが有効かどうか
-- 割り込みゲートの種類
-- 呼び出し可能な特権レベル
+The type_attr field encodes
+- Whether the entry is present
+- The gate type
+- The privilege level required to invoke the gate
 
-簡素OSでは`0x8E`を設定している。
+KansoOS sets this field to `0x8E`.
 `0x8E = 1000 1110b`
-| ビット    | 意味   | 説明                |
+| Bits | Field | Description |
 | ------ | ---- | ----------------- |
-| bit7   | P    | 1 = 有効（この割り込みを使う） |
-| bit6-5 | DPL  | 00 = カーネル専用       |
-| bit3-0 | Type | 1110 = 割り込みゲート    |
+| bit7 | P | 1 = present (this entry is usable) |
+| bit6-5 | DPL | 00 = kernel only |
+| bit3-0 | Type | 1110 = interrupt gate |
 
-割り込みゲートでは、ハンドラ実行中に CPU が自動的に割り込みを禁止する。
-トラップゲートでは割り込み禁止が行われないため、通常の割り込み処理には向かない。
+With an interrupt gate, the CPU automatically disables maskable interrupts on entry to the handler.
+A trap gate leaves interrupts enabled, so it is unsuitable for ordinary interrupt handling in this implementation.
 
 ## zero
 
-この位置には`0`を置くという決まり。毎回必ず`0`を設定する。
+This field is reserved and must always be set to `0`.
 
 
 

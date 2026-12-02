@@ -1,4 +1,4 @@
-// inlineにすることでPUSH、CALL、RET、STACK等操作の無駄を省く
+// Inlining avoids call and stack overhead from PUSH, CALL, and RET.
 #ifndef IO_H
 #define IO_H
 

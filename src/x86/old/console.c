@@ -6,8 +6,8 @@ static void hw_move_cursor(int x, int y);
 #define VRAM       ((volatile unsigned short*)0xB8000)
 #define COLS       80
 #define ROWS       25
-//#define ATTR       0x0F00  // 白文字・黒背景
-#define ATTR       0x0A00  // 黄緑文字・黒背景
+//#define ATTR       0x0F00  // White text on a black background
+#define ATTR       0x0A00  // Light green text on a black background
 
 static int cursor_x = 0;
 static int cursor_y = 0;
@@ -16,48 +16,48 @@ static int cursor_y = 0;
 void init_cursor_from_hardware() {
     unsigned short pos;
 
-    // ハードウェアカーソル取得
-    outb(0x3D4, 0x0F);           // 下位バイト
+    // Read the hardware cursor position.
+    outb(0x3D4, 0x0F);           // Low byte
     pos = inb(0x3D5);
-    outb(0x3D4, 0x0E);           // 上位バイト
+    outb(0x3D4, 0x0E);           // High byte
     pos |= ((unsigned short)inb(0x3D5)) << 8;
 
-    // 次の行の先頭から書きたい
+    // Start writing at the beginning of the next row.
     cursor_x = 0;
     cursor_y = (pos / COLS) + 1;
 
-    // 画面の範囲を超えないように
+    // Keep the cursor within the screen bounds.
     if (cursor_y >= ROWS) cursor_y = ROWS - 1;
 
     hw_move_cursor(cursor_x, cursor_y);
 }
 
 
-/* 内部関数：画面スクロール */
+/* Internal helper: Scroll the screen. */
 static void scroll() {
-    // 最下行に到達していない場合はスクロール不要
+    // Skip scrolling until the cursor reaches the bottom.
     if (cursor_y < ROWS)
         return;
 
-    // 1行分上に詰める (2行目 → 1行目)
+    // Shift the contents up by one row (row 2 to row 1).
     for (int y = 1; y < ROWS; y++) {
         for (int x = 0; x < COLS; x++) {
             VRAM[(y - 1) * COLS + x] = VRAM[y * COLS + x];
         }
     }
 
-    // 最終行を空白で埋める
+    // Fill the last row with spaces.
     for (int x = 0; x < COLS; x++) {
         VRAM[(ROWS - 1) * COLS + x] = ATTR | ' ';
     }
 
-    cursor_y = ROWS - 1;  // 最終行にセット
+    cursor_y = ROWS - 1;  // Set the cursor to the last row.
 }
 
-/* 1文字出力 */
+/* Print one character. */
 void kputc(char c) {
 
-    if (c == '\n') {        // 改行処理
+    if (c == '\n') {        // Handle a newline.
         cursor_x = 0;
         cursor_y++;
         scroll();
@@ -72,12 +72,12 @@ void kputc(char c) {
         return;
     }
 
-    // VRAM に書き込み
+    // Write to VRAM.
     VRAM[cursor_y * COLS + cursor_x] = ATTR | c;
 
     cursor_x++;
 
-    // 行末を超えたら折り返し
+    // Wrap at the end of the row.
     if (cursor_x >= COLS) {
         cursor_x = 0;
         cursor_y++;
@@ -87,14 +87,14 @@ void kputc(char c) {
      hw_move_cursor(cursor_x, cursor_y);
 }
 
-/* 文字列出力 */
+/* Print a string. */
 void kputs(const char* s) {
     while (*s) {
         kputc(*s++);
     }
 }
 
-/* 画面クリア（任意） */
+/* Clear the screen (optional). */
 void console_clear() {
     for (int y = 0; y < ROWS; y++) {
         for (int x = 0; x < COLS; x++) {
@@ -106,24 +106,24 @@ void console_clear() {
     hw_move_cursor(cursor_x, cursor_y);
 }
 
-/* ハードウェアカーソル移動 */
+/* Move the hardware cursor. */
 /*
- x: 0〜79（列）
- y: 0〜24（行）
+ x: 0–79 (column)
+ y: 0–24 (row)
 */
 static void hw_move_cursor(int x, int y) {
     unsigned short pos = y * COLS + x;
 
-    outb(0x3D4, 0x0F);           // 下位バイト
+    outb(0x3D4, 0x0F);           // Low byte
     outb(0x3D5, pos & 0xFF);
-    outb(0x3D4, 0x0E);           // 上位バイト
+    outb(0x3D4, 0x0E);           // High byte
     outb(0x3D5, (pos >> 8) & 0xFF);
 }
 
 /**
- * 符号付き整数を文字列に変換
- * @param value 入力整数
- * @param buffer 出力文字列バッファ
+ * Convert a signed integer to a string.
+ * @param value Input integer
+ * @param buffer Output string buffer
  */
 static void itoa(int value, char *buffer) {
     char temp[12];
@@ -166,7 +166,7 @@ static void utoa(unsigned int value, char *buffer, int base) {
 }
 
 // -----------------
-// printf_d (%d 1個だけ)
+// printf_d (one %d conversion)
 // -----------------
 void kprintf_d(const char *fmt, int val) {
     char buffer[128];
@@ -192,7 +192,7 @@ void kprintf_d(const char *fmt, int val) {
 }
 
 void kprintf(const char* format, ...) {
-    // 可変数引数
+    // Variadic arguments
     char* arg_ptr = (char*)&format + sizeof(char*);
     const char* p = format;
     char buffer[32];
@@ -205,36 +205,36 @@ void kprintf(const char* format, ...) {
                     kputc('%');
                     break;
                     
-                case 'c':  // %c -> 文字
+                case 'c':  // %c -> character
                     kputc(*((char*)arg_ptr));
                     arg_ptr += sizeof(char);
                     break;
                     
-                case 's':  // %s -> 文字列
+                case 's':  // %s -> string
                     kputs(*((char**)arg_ptr));
                     arg_ptr += sizeof(char*);
                     break;
                     
-                case 'd':  // %d -> 符号付き整数
+                case 'd':  // %d -> signed integer
                 case 'i':
                     itoa(*((int*)arg_ptr), buffer);
                     kputs(buffer);
                     arg_ptr += sizeof(int);
                     break;
                     
-                case 'u':  // %u -> 符号無し整数
+                case 'u':  // %u -> unsigned integer
                     utoa(*((unsigned int*)arg_ptr), buffer, 10);
                     kputs(buffer);
                     arg_ptr += sizeof(unsigned int);
                     break;
                     
-                case 'x':  // %x -> 16進数
+                case 'x':  // %x -> hexadecimal integer
                     utoa(*((unsigned int*)arg_ptr), buffer, 16);
                     kputs(buffer);
                     arg_ptr += sizeof(unsigned int);
                     break;
                     
-                default:  // 未定義はそのまま出す
+                default:  // Print unrecognized specifiers literally.
                     kputc('%');
                     kputc(*p);
                     break;

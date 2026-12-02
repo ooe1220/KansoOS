@@ -1,12 +1,12 @@
-# 目的
+# Purpose
 
-C言語では
-型　関数(int count, ...)
-のように引数の数を可変にすることが出来ます。
-ライブラリ等以外で普通にプログラムを書いていて使うことはあまりないかもしれません。
-筆者はOS開発をしており、printf関数を実装するため、C言語の可変引数がどのような機械語になるのかを調べてみました。
+In C, a declaration of the form
+type function(int count, ...)
+accepts a variable number of arguments.
+Variadic functions are relatively uncommon in ordinary application code outside libraries.
+While implementing printf for a custom OS, the author examined the machine code for a C variadic function.
 
-# 可変引数
+# Variable arguments
 
 ```bash
 gcc -m32 -O0 test.c -o test.out
@@ -19,7 +19,7 @@ objdump -d test.out
 int sum(int count, ...)
 {
     int *p = &count;
-    p++;   // countの次へ
+    p++;   // Advance past count.
 
     int total = 0;
 
@@ -34,7 +34,7 @@ int sum(int count, ...)
 int main() {
     int result;
 
-    result = sum(3, 10, 20, 30); // 3個の整数を足す
+    result = sum(3, 10, 20, 30); // Add three integers.
     printf("sum = %d\n", result); // 60
 
     result = sum(5, 1, 2, 3, 4, 5);
@@ -50,32 +50,32 @@ sum = 60
 sum = 15
 ```
 
-# 呼び出し側
+# Caller
 
 ```
 000011e4 <main>:
 
-...(省略)...
+...(omitted)...
     1201:	6a 1e                	push   $0x1e
     1203:	6a 14                	push   $0x14
     1205:	6a 0a                	push   $0xa
     1207:	6a 03                	push   $0x3
     1209:	e8 8f ff ff ff       	call   119d <sum>
-...(省略)...
+...(omitted)...
 
 ```
 
-呼び出しを見ると、
+The caller pushes the arguments
 ```
 push 30
 push 20
 push 10
 push 3
 ```
-の順番にスタックへ積んでいます。
-※x64では関数への引数渡しにレジスタも併用する為このようにはなりません。
+in the order shown above.
+On x64 the calling convention also uses registers to pass arguments, so the generated code differs.
 
-# sum関数のアセンブリ
+# Assembly for sum
 
 ```
 0000119d <sum>:
@@ -103,31 +103,31 @@ push 3
     11e3:	c3                   	ret    
 ```
 
-`push   %ebp`を実行した時点で、スタックは以下のようになっています
+After executing `push   %ebp`, the stack is laid out as follows.
 ```
-ebp + 0 : 旧EBP
-ebp + 4 : 返りアドレス
+ebp + 0 : saved EBP
+ebp + 4 : return address
 ebp + 8 : count (3)
 ebp +12 : 10
 ebp +16 : 20
 ebp +20 : 30
 ```
 
-ここでcountのアドレスを取得しています
+This instruction obtains the address of count.
 ```
 lea    0x8(%ebp),%eax  ; eax = count
 mov    %eax,-0xc(%ebp) ; p = eax
-addl   $0x4,-0xc(%ebp) ; p++ (int分4バイト進める)
+addl   $0x4,-0xc(%ebp) ; p++ (advance by four bytes, the size of int)
 ```
 
-pをずらしながら10,20,30の順番で取得しています。
+Advancing p retrieves 10, 20, and 30 in that order.
 ```
 mov    -0xc(%ebp),%eax ; eax = p
-mov    (%eax),%eax     ; eax = *p(pの指す値)
+mov    (%eax),%eax     ; eax = *p (the value pointed to by p)
 add    %eax,-0x8(%ebp) ; total += *p
 addl   $0x4,-0xc(%ebp) ; p++
 ```
 
-このようにポインタを後ろにずらしていくと可変数の引数でも関数側で処理できます。
+Walking the pointer lets the callee process a variable number of stack arguments in this example.
 
-実際には`va_list`等の関数を使うことが一般的ですが、あまり抽象的にしたくないため、筆者のOSではこの方法で`printf`を実装する予定です。	
+C code normally uses `va_list` and the associated macros. The author plans to implement `printf` this way in the custom OS to keep the argument handling explicit.

@@ -2,9 +2,9 @@
 #include "fs_ops.h"
 #include "fs_mount.h" 
 
-static struct kfile kfiles[MAX_KFILES]; // 現在開いているファイルの配列
+static struct kfile kfiles[MAX_KFILES]; // Table of currently open files
 
-// ファイルを読み込む際に空いている番号を探してFD発行
+// Find a free slot and allocate a file descriptor.
 static int alloc_fd(void)
 {
     int i;
@@ -21,7 +21,7 @@ static int alloc_fd(void)
     return -1;
 }
 
-// ファイルを開く
+// Open a file.
 int fs_open(const char *filename)
 {
     int fd;
@@ -29,11 +29,11 @@ int fs_open(const char *filename)
     if (!filename || !g_fs_ops || !g_fs_ops->open)
         return -1;
 
-    fd = alloc_fd(); // 空いているFDが無い場合
+    fd = alloc_fd(); // Allocate an FD and check for exhaustion.
     if (fd < 0)
         return -1;
 
-    // FAT16 にファイルを開かせ、失敗したら fd を回収する
+    // Have FAT16 open the file and release the FD if it fails.
     if (g_fs_ops->open(&kfiles[fd], filename) != 0) {
         kfiles[fd].used = 0;
         return -1;
@@ -42,21 +42,21 @@ int fs_open(const char *filename)
     return fd;
 }
 
-// ファイルを読む
+// Read from a file.
 int fs_read(int fd, void *buf, int size)
 {
-    // fdの番号範囲、開いているかを確認
+    // Check that the FD is in range and open.
     if (fd < 0 || fd >= MAX_KFILES || !kfiles[fd].used)
         return -1;
 
-    // bufferあるか、ファイルシステム設定済みか、読む機能はあるか
+    // Check for a buffer, a configured filesystem, and a read callback.
     if (!buf || size < 0 || !g_fs_ops || !g_fs_ops->read)
         return -1;
 
     return g_fs_ops->read(&kfiles[fd], buf, size);
 }
 
-// ファイル（FD）を閉じる
+// Close a file descriptor.
 int fs_close(int fd)
 {
     int result = 0;
@@ -71,7 +71,7 @@ int fs_close(int fd)
     return result;
 }
 
-// ファイルの大きさを返す
+// Return the file size.
 int fs_get_file_size(int fd, uint32_t *out_size)
 {
     if (fd < 0 || fd >= MAX_KFILES || !kfiles[fd].used || !out_size)

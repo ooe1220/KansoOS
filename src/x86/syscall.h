@@ -1,7 +1,7 @@
 #ifndef X86_SYSCALL_H
 #define X86_SYSCALL_H
 
-// システムコール初期化（IDT 0x80 登録）
+// Initialize system calls by installing the handler at IDT vector 0x80.
 void init_syscall(void);
 
 #endif

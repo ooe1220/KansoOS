@@ -15,19 +15,19 @@
 #include "fs/fs_mount.h" 
 #include "kernel/shell.h"
 
-__attribute__((noreturn)) void kernel_main() { // noreturn付加し、stack片付けとretが生成されないようにする
+__attribute__((noreturn)) void kernel_main() { // noreturn suppresses generation of a stack cleanup and ret.
 
-    // 起動時間取得
+    // Read the boot time.
     char boot_time[20];
     format_date_time(boot_time);
     
-    // CPU名取得
+    // Read the CPU name.
     char cpuname[48];
     get_cpu_name(cpuname);
             
-    console_init();      // VBE 初期化 + 画面クリア
+    console_init();      // Initialize VBE and clear the display.
             
-    // 起動画面ペンギン
+    // Boot splash penguin
     show_boot_logo();
     for (uint32_t i = 0; i < 5000 * 100000; i++) {
         asm volatile ("nop");
@@ -41,33 +41,33 @@ __attribute__((noreturn)) void kernel_main() { // noreturn付加し、stack片�
 
     kputs("VBE initialized\n");
     
-    show_penguin();// shell画面左上にペンギン画像を表示
+    show_penguin();// Display the penguin in the top-left corner of the shell.
     
-    //cpu_cache_disable();// キャッシュを切る(デバッグ用!これを入れるとVRAMが激重)
+    //cpu_cache_disable();// Disable caching for debugging. This makes VRAM access very slow.
     //kputs("CPU cache disabled\n");
 
-    fs_mount_root(); //起動ディスクに応じてATA+FAT16かATAPI+ISO9660かを決める（安定したら固定をやめる）
+    fs_mount_root(); // Select ATA with FAT16 or ATAPI with ISO 9660 based on the boot disk. Remove this fixed selection once stable.
 
-    idt_init(); // IDT初期化 (x86/idt.h)
+    idt_init(); // Initialize the IDT (x86/idt.h).
     kputs("IDT initialized\n");
     
-    keyboard_init(); //  IDT(0x21=33)へIRQ1（キーボード）処理を登録 (drivers/keyboard.h)
+    keyboard_init(); // Register the IRQ1 keyboard handler at IDT entry 0x21 (33) (drivers/keyboard.h).
     kputs("Keyboard interrupt handler registered\n");
     
-    exception_init(); // IDT(0〜31=0x00〜0x1F)へCPU例外処理を登録 (x86/panic.h)
+    exception_init(); // Register CPU exception handlers at IDT entries 0–31 (0x00–0x1F) (x86/panic.h).
     kputs("CPU exception handlers registered\n");
     
-    init_syscall(); // IDT 0x80へシステムコールを登録　Linuxの様にint0x80経由でシステムコールを呼び出す (x86/syscall.h)
+    init_syscall(); // Register the system call handler at IDT entry 0x80. Invoke it with int 0x80, as on Linux (x86/syscall.h).
     kputs("System call handler (int 0x80) registered\n");
     
-    // timer_init(); // 実機では確率で例外13が起きる。タイマは廃止する方向。
+    // timer_init(); // Exception 13 occurs intermittently on physical hardware. The timer is slated for removal.
     
-    asm volatile("sti");  // 割り込みを有効にする(PIC初期化しないと割り込みが常時発生)
+    asm volatile("sti");  // Enable interrupts. Without PIC initialization, interrupts arrive continuously.
     
     while(1){
-        shell_run(); // 今後独立プロセスへする予定
+        shell_run(); // The shell is intended to become a separate process.
         asm volatile("hlt"); 
     }
-    __builtin_unreachable();  // ここより下は生成されない
+    __builtin_unreachable();  // No code is generated after this point.
 }
 

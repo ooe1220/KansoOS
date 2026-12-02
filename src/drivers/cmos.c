@@ -7,31 +7,31 @@ static uint8_t cmos_read(uint8_t reg) {
     return inb(0x71);
 }
 
-//  BCD (Binary-Coded Decimal) を通常の2進数に変換
-// 上位4bit: 10の位 下位4bit: 1の位    
+// Convert binary-coded decimal (BCD) to a binary integer.
+// High four bits: tens digit. Low four bits: ones digit.
 static uint8_t bcd_to_bin(uint8_t val) {
     return (val & 0x0F) + ((val >> 4) * 10);
 }
 
-// 現在時刻をstruct RTCに読み込む
+// Read the current time into struct RTC.
 void cmos_read_rtc(struct RTC* rtc) {
-    rtc->second = bcd_to_bin(cmos_read(0x00));  // 秒
-    rtc->minute = bcd_to_bin(cmos_read(0x02));  // 分
-    rtc->hour   = bcd_to_bin(cmos_read(0x04));  // 時
-    rtc->day    = bcd_to_bin(cmos_read(0x07));  // 日
-    rtc->month  = bcd_to_bin(cmos_read(0x08));  // 月
-    rtc->year   = bcd_to_bin(cmos_read(0x09));  // 西暦(下2桁)
-    rtc->century = bcd_to_bin(cmos_read(0x32)); // 西暦(上2桁)
+    rtc->second = bcd_to_bin(cmos_read(0x00));  // Seconds
+    rtc->minute = bcd_to_bin(cmos_read(0x02));  // Minutes
+    rtc->hour   = bcd_to_bin(cmos_read(0x04));  // Hours
+    rtc->day    = bcd_to_bin(cmos_read(0x07));  // Day
+    rtc->month  = bcd_to_bin(cmos_read(0x08));  // Month
+    rtc->year   = bcd_to_bin(cmos_read(0x09));  // Last two digits of the year
+    rtc->century = bcd_to_bin(cmos_read(0x32)); // First two digits of the year
 }
 
-// RTC データを CMOS から読み込んで文字列に変換
+// Read the RTC data from CMOS and format it as a string.
 void format_date_time(char* buf) {
     struct RTC rtc;
 
-    // CMOS から日時を取得
+    // Read the date and time from CMOS.
     cmos_read_rtc(&rtc);
 
-    // "YYYY/MM/DD HH:MM:SS" 形式に整形
+    // Format as "YYYY/MM/DD HH:MM:SS".
     buf[0]  = '0' + (rtc.century / 10);
     buf[1]  = '0' + (rtc.century % 10);
     buf[2]  = '0' + (rtc.year / 10);

@@ -1,11 +1,11 @@
-| 物理アドレス              | 大きさ   | 用途・説明                                                    |
+| Physical address | Size | Purpose and description |
 | ------------------- | ----- | -------------------------------------------------------- |
-| **0x0000〜0x03FF**   | 1KB   | **IVT (割り込み表)** |
-| **0x0600〜0x7BFF**   | 512B  | **MBR退避領域** <br>BIOSが0x7C00に読み込んだ後にこの場所へ退避               |
-| **〜0x7BFF**   | 約30KB | **スタック領域** <br> 保護モード移行処理に使用              |
-| **0x7C00〜0x7DFF**   | 512B  | **VBR (ブートローダ)** |
-| **0x8000〜**  | 可変    | **カーネル領域** <br>32bitカーネルや初期OSコードを配置                      |
-| **0x10000〜**        | 可変    | **ユーザプログラム領域** <br>ユーザアプリを展開                     |
-| **0xF0000〜0xFFFFF** | 64KB  | **BIOS ROM** <br>BIOSは自作しているのでORGやF埋めを見ると理解し易い                     |
+| **0x0000–0x03FF** | 1KB | **IVT (Interrupt Vector Table)** |
+| **0x0600–0x7BFF** | 512B | **MBR relocation area** <br>The MBR relocates here after the BIOS loads it at 0x7C00 |
+| **Through 0x7BFF** | Approx. 30KB | **Stack area** <br>Used during the transition to protected mode |
+| **0x7C00–0x7DFF** | 512B | **VBR (bootloader)** |
+| **0x8000 onward** | Variable | **Kernel area** <br>Holds the 32-bit kernel and early OS code |
+| **0x10000 onward** | Variable | **User program area** <br>Holds loaded user applications |
+| **0xF0000–0xFFFFF** | 64KB | **BIOS ROM** <br>See the origin and padding directives in the custom BIOS source for the layout |
 
 

@@ -12,14 +12,14 @@
 extern const fs_ops_t fat16_ops; 
 extern const fs_ops_t iso9660_ops; 
 
-/* ---- マウント状態はここが持つ ---- */
-const fs_ops_t    *g_fs_ops = NULL; // constでポインタの中身変更禁止
+/* ---- Root filesystem mount state ---- */
+const fs_ops_t    *g_fs_ops = NULL; // const prevents changes to the pointed-to operations table.
 block_dev_t *g_fs_blk = NULL;
 
-/* bootdev と fs 実装を繋ぐ ※暫定的に起動ディスクに固定して、kernelmainから1回呼ぶ*/
+/* Connect bootdev to the filesystem implementation. Currently called once by kernel_main and fixed to the boot disk. */
 void fs_mount_root(void)
 {
-    block_dev_t *dev = bootdev_get(); // 起動ディスクを貰う
+    block_dev_t *dev = bootdev_get(); // Get the boot device.
 
     if (!dev) {
         kputs("file system: no boot device / unsupported media\n");
@@ -40,7 +40,7 @@ void fs_mount_root(void)
             } 
 
             iso9660_init();
-            g_fs_ops = &iso9660_ops; // IS09660は開発中
+            g_fs_ops = &iso9660_ops; // ISO 9660 support is in development.
             break;
         default:
             fat16_init();
@@ -48,7 +48,7 @@ void fs_mount_root(void)
             break;
     }
 
-    g_fs_blk = dev; // devmount.cの方で既に起動ディスク分岐している
+    g_fs_blk = dev; // The boot device has already been selected by the device mount code.
 
     kputs("file system: mounted via ");
     kputs(bootdev_name());

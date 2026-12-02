@@ -13,10 +13,10 @@ static inline void cpuid_raw(uint32_t leaf,
 }
 
 /*
- * CPU名を取得する関数
- * char* buf(32ビット) は取得したCPU名を格納するバッファの先頭アドレス
- * CPUが返す文字列をedi経由でバッファに格納する
- * 呼出側でchar xxxxx[48];のバッファを用意する必要がある
+ * Retrieve the CPU name.
+ * The 32-bit pointer char* buf points to the output buffer.
+ * Store the string returned by the CPU through EDI.
+ * The caller must provide a 48-byte buffer, e.g. char xxxxx[48].
 */
 void get_cpu_name(char* buf)
 {
@@ -24,7 +24,7 @@ void get_cpu_name(char* buf)
     unsigned int maxext;
     cpuid_raw(0x80000000, &maxext, &b, &c, &d);
     if (maxext < 0x80000004)
-        goto fail;          /* 486 / PentiumIII 系はここで抜ける */
+        goto fail;          /* 486 and Pentium III CPUs exit here. */
 
     register char* _buf asm("edi") = buf;
 
@@ -64,7 +64,7 @@ fail:
 void cpu_cache_disable(void)
 {
     asm volatile (
-        "wbinvd\n"                   // キャッシュを空に
+        "wbinvd\n"                   // Write back and invalidate the caches.
         "movl %%cr0, %%eax\n"
         "andl $0xDFFFFFFF, %%eax\n"  // ② NW (bit29) = 0
         "orl  $0x40000000, %%eax\n"  // ③ CD (bit30) = 1

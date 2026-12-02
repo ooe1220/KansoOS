@@ -3,48 +3,48 @@
 #include "command.h"
 #include "user_exec.h"
 
-// stackに置かない
-static char line[128]; // コマンド入力バッファ
-static  int len = 0; // 現在の入力位置（文字数）
+// Keep the input buffer off the stack.
+static char line[128]; // Command input buffer
+static  int len = 0; // Current input position (character count)
 static int initialized = 0;
 
 void shell_run(void) {
 
     if (!initialized) {
-        while (keyboard_available()) keyboard_getchar();// 実機起動時ゴミが表示される為、完全に捨てる
+        while (keyboard_available()) keyboard_getchar();// Discard spurious characters queued at startup on physical hardware.
         kputs("\n>");
         initialized = 1;
         return;
     }
 
-    if (!keyboard_available()) return; // キーボードのバッファに文字がなければ返る
+    if (!keyboard_available()) return; // Return if the keyboard buffer is empty.
 
-    // キーボードのバッファに文字があれば取得
+    // Read the next buffered character.
     char c = keyboard_try_getchar(); 
 
-    if (c == '\n') { // ENTER : 命令実行及び改行
-        line[len] = 0; // バッファを空に(実際には消さず末尾文字を先頭に付加)
+    if (c == '\n') { // ENTER: Execute the command and start a new line.
+        line[len] = 0; // NUL-terminate the input without clearing the buffer.
     
-        int buildin_res = run_builtin_command(line); // 内部コマンド
+        int buildin_res = run_builtin_command(line); // Try a built-in command.
         int runfile_res = 0;
         if(buildin_res!=0){
-            runfile_res = run_file(line); // 実行ファイル実行
+            runfile_res = run_file(line); // Try running an executable file.
         }
-        if(buildin_res==-1 && runfile_res==-1){ // 内部コマンドでも実行ファイルでもない
+        if(buildin_res==-1 && runfile_res==-1){ // Neither a built-in command nor an executable file was found.
             kputs("Unknown command or file not found: ");
             kputs(line);
         }
     
-        len = 0; // 次の命令入力の為に入力バッファを空にする
+        len = 0; // Reset the input buffer for the next command.
         kputs("\n>");
-    } else if (c == '\b') { // BACKSPACE : 一文字削除
+    } else if (c == '\b') { // BACKSPACE: Delete one character.
         if (len > 0) {
-            // BACKSPACE処理
-            // 1. バッファから1文字削除 2. カーソルを左へ 3. その位置を空白で上書き（文字を消す） 4. 空白表示時にカーソルが右へ動く為カーソルを再び左へ
+            // Handle BACKSPACE.
+            // Remove one character, move left, overwrite with a space, then move left again because printing the space advances the cursor.
             len--;
             kputc('\b'); kputc(' '); kputc('\b');
         }
-    } else { // 入力された文字のASCIIコードをバッファに入れ、画面上に表示
+    } else { // Store the input character's ASCII code in the buffer and display it.
         if (len < sizeof(line)-1) {
             line[len++] = c;
             kputc(c);

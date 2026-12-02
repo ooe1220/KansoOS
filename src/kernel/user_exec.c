@@ -1,7 +1,7 @@
 #include "user_exec.h"
 #include "lib/string.h"
 #include "x86/console.h"
-#include "lib/stddef.h" // NULLの定義
+#include "lib/stddef.h" // For NULL
 #include "fs/fs_file.h"
 #include "debug/serial.h"
 #include "debug/debug_print.h"
@@ -11,12 +11,12 @@ extern uint32_t saved_kernel_esp;
 extern uint32_t saved_kernel_ebp;
 
 int run_file(const char *line){
-    if (line[0] == 0) return 1; // 空行なら何もしない
+    if (line[0] == 0) return 1; // Do nothing for an empty line.
     
     char filename[64];
     const char *argstr = NULL;
     
-    // 空白で分割 (入力文字列から「最初の空白まで」をファイル名として切り出す。例: hello.bin param1 param2 -> filename=hello.bin)
+    // Split at the first space to extract the filename (e.g. hello.bin param1 param2 gives filename=hello.bin).
     int i = 0;
     while (line[i] && line[i] != ' ' && i < sizeof(filename)-1) {
         filename[i] = line[i];
@@ -24,7 +24,7 @@ int run_file(const char *line){
     }
     filename[i] = 0;
     
-    // 末尾が ".bin" か確認して、なければ追加
+    // Append ".bin" if the filename lacks that suffix.
     int len = strlen(filename);
     if(len < 4 || strcmp(filename + len - 4, ".bin") != 0){
         if(len + 4 < sizeof(filename)){
@@ -40,80 +40,80 @@ int run_file(const char *line){
         }
     }
     
-    //ファイルが存在するかを確認しない場合は抜ける
+    // Check whether the file exists and return if it does not.
     int fd = fs_open(filename);
     kputs("\n");
     if (fd < 0) {   
         return -1;
     }
     
-    // 空白の次から引数部分
+    // Arguments start after the first space.
     if (line[i] == ' ') {
         argstr = line + i + 1;
     }
     
-    // 引数をユーザプログラムが読む場所に複製
+    // Copy the arguments to the user program's argument area.
     char *p = (char*)USER_ARG_ADDR;
-    for (int j = 0; j < 256; j++) p[j] = 0; // 前回のデータを初期化
+    for (int j = 0; j < 256; j++) p[j] = 0; // Clear the previous argument data.
     if (argstr) {
-        strcpy((char*)USER_ARG_ADDR, argstr); // 引数文字列コピー
+        strcpy((char*)USER_ARG_ADDR, argstr); // Copy the argument string.
     }
     
-    // argc を計算
+    // Compute argc.
     int argc = 1; // argv[0] = filename
     if (argstr) {
         int in_word = 0;
         for (int j = 0; argstr[j]; j++) {
             if (argstr[j] != ' ' && !in_word) {
-                in_word = 1;   // 新しい単語開始
-                argc++;        // 引数加算
+                in_word = 1;   // Start a new argument.
+                argc++;        // Count the argument.
             } else if (argstr[j] == ' ') {
-                in_word = 0;   // 単語終了
+                in_word = 0;   // End the argument.
             }
         }
     }
     
-    // argv 配列を作る
+    // Build the argv array.
     char *argv[argc];
     argv[0] = filename;
     
     if (argstr) {
         int arg_index = 1;
-        char *s = (char*)USER_ARG_ADDR; // 複製済みの引数文字列
+        char *s = (char*)USER_ARG_ADDR; // Copied argument string
         argv[arg_index] = s;
         for (int j = 0; s[j]; j++) {
             if (s[j] == ' ') {
-                s[j] = 0; // 空白を終端に置換
+                s[j] = 0; // Replace the space with a NUL terminator.
                 arg_index++;
                 if (arg_index < argc) {
-                    argv[arg_index] = &s[j+1]; // 次の引数先頭番地
+                    argv[arg_index] = &s[j+1]; // Start address of the next argument
                 }
             }
         }
     }
     
-    /* 例
-    argv[0] → filename[64] の先頭（カーネルスタック上）
-    argv[1] → USER_ARG_MEM + 0   （"param1" の先頭）
-    argv[2] → USER_ARG_MEM + 7   （"param2" の先頭）
+    /* Example
+    argv[0] → start of filename[64] (on the kernel stack)
+    argv[1] → USER_ARG_MEM + 0   (start of "param1")
+    argv[2] → USER_ARG_MEM + 7   (start of "param2")
     argv[3] → NULL
     
-    char **argv;二重ポインタになっている意味
-    argv[i] で i 番目の文字列の先頭アドレス参照
-    argv[i][j] で i 番目の文字列の j 文字目参照
+    char **argv;  Why argv is a pointer to a pointer
+    argv[i] gives the start address of string i.
+    argv[i][j] gives character j of string i.
     */
                  
-    // ファイルを毎回固定でメモリ0x10000上へ展開して実行
+    // Always load the file at 0x10000 and execute it there.
     uint32_t size;
-    fs_get_file_size(fd, &size); // ユーザプログラムの大きさ取得
-    fs_read(fd, (void*)USER_PROG_ADDR, size); // ユーザプログラムをメモリ0x10000上へ展開 (drivers/ata.h)
+    fs_get_file_size(fd, &size); // Get the user program size.
+    fs_read(fd, (void*)USER_PROG_ADDR, size); // Load the user program at 0x10000 (drivers/ata.h).
     fs_close(fd);
 
     uint32_t esp;
     asm volatile ("mov %%esp, %0" : "=r"(esp));
     debug_printf("ESP = 0x%x\n", esp);
     
-    int ret = user_exec((void*)USER_PROG_ADDR, argc, argv);// ユーザプログラムへ遷移 (kernel/user_exec.h)
+    int ret = user_exec((void*)USER_PROG_ADDR, argc, argv);// Transfer control to the user program (kernel/user_exec.h).
 
     asm volatile ("mov %%esp, %0" : "=r"(esp));
     debug_printf("ESP = 0x%x\n", esp);

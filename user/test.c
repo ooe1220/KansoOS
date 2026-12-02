@@ -1,6 +1,6 @@
-//ユーザプログラム動作確認用 syscall不使用版
+// Test user program execution without system calls.
 void main(void) {
     volatile unsigned char* vram = (unsigned char*)0xB8000;
-    vram[0] = 'A';      // 文字
-    vram[1] = 0x0F;     // 白文字・黒背景
+    vram[0] = 'A';      // Character
+    vram[1] = 0x0F;     // White text on a black background
 }

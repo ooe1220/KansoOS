@@ -1,4 +1,4 @@
-/* syscall_num.h —— ここには「番号」だけ置く。 */
+/* syscall_num.h contains only system call numbers. */
 #ifndef SYSCALL_NUM_H
 #define SYSCALL_NUM_H
 

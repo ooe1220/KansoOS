@@ -1,41 +1,41 @@
 [BITS 16]
 
 ; ============================================================
-; INT 19h ハンドラ（ブートストラップ）
-; ・LBA 0 の MBR を 0x0000:0x7C00 に読み込む
-; ・0xAA55 確認
-; ・成功すれば 0x0000:0x7C00 へ飛ぶ
+; INT 19h handler (bootstrap)
+; - Read the MBR at LBA 0 into 0x0000:0x7C00.
+; - Check the 0xAA55 signature.
+; - On success, jump to 0x0000:0x7C00.
 ; ============================================================
 
-; DAP（Disk Address Packet）をコード直後に配置
+; Place the DAP (Disk Address Packet) immediately after the code.
 int19_dap:
-    db 0x10          ; サイズ
-    db 0x00          ; 予約
-    dw 1             ; 読み込むセクタ数
-    dw 0x0000        ; バッファオフセット
-    dw 0x07C0        ; バッファセグメント
+    db 0x10          ; Size
+    db 0x00          ; Reserved
+    dw 1             ; Number of sectors to read
+    dw 0x0000        ; Buffer offset
+    dw 0x07C0        ; Buffer segment
     dd 0             ; LBA 0（MBR）
-    dd 0             ; LBA 上位32bit（今回は不使用）
+    dd 0             ; High 32 bits of the LBA (unused here)
 
 int19h_handler:
 
     ; ----------------------------
-    ; INT 13h 拡張読み込み (AH=0x42)
+    ; INT 13h extended read (AH=0x42)
     ; ----------------------------
     mov ax, 0xF000
     mov ds, ax
     mov si, int19_dap   ; DS:SI = DAP
     mov ah, 0x42
     int 0x13
-    jc int19_err        ; CF=1 ならエラー
+    jc int19_err        ; CF=1 indicates an error.
 
     mov dx, 0x3F8
     mov al, '3'
     out dx, al
-    ;jmp tmp ; CD開発中は一旦AA55判定跳ばす
+    ;jmp tmp ; Temporarily skip the AA55 check during CD boot development.
 
     ; ----------------------------
-    ; 0xAA55 確認
+    ; Check the 0xAA55 signature.
     ; ----------------------------
     xor ax, ax
     mov ds, ax
@@ -50,12 +50,12 @@ tmp:
     out dx, al
 
     ; ----------------------------
-    ; MBR へジャンプ
+    ; Jump to the MBR.
     ; ----------------------------
     jmp 0x0000:0x7C00
 
 ; ----------------------------
-; エラー時停止
+; Halt on error.
 ; ----------------------------
 int19_err:
     mov si, int13_err_msg

@@ -31,16 +31,16 @@ halt:
     jmp halt
 
 ; =========================================
-;   戻り値: ZF=1 → 286以降   ZF=0 → 8086系
+; Returns ZF=1 for 286 or newer, ZF=0 for the 8086 family.
 ; =========================================
 is8086:
-    push sp          ; 8086系なら「SP-2 した値」が積まれる
+    push sp          ; An 8086-family CPU pushes SP-2.
     pop  bx
-    cmp  bx, sp      ; 一致すれば8086ではない
+    cmp  bx, sp      ; Matching values indicate a newer CPU.
     ret
     
 ; =========================================
-;   文字列表示
+; Print a string.
 ; =========================================    
 print_string:
     lodsb

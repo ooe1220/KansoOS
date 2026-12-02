@@ -8,7 +8,7 @@ checksum:
 
     ; (qemu) x/4xb 0x8006
     ; (qemu) info registers
-    cmp   eax, [expected_sum]     ; 足し算だけで判定
+    cmp   eax, [expected_sum]     ; Verify using an additive checksum.
     jne   .fail
     ret
 
@@ -17,8 +17,8 @@ checksum:
     hlt
     jmp   .fail
 
-;   edi = 先頭, ecx = バイト数
-;   戻り: eax = 加算値
+; EDI = start address, ECX = byte count
+; Returns EAX = sum.
 calc:
     xor   eax, eax
 .loop:

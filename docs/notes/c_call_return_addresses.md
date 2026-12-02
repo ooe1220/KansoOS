@@ -1,9 +1,9 @@
 20260120
-# 目的
-C言語で関数を呼び出した場合、スタックがどのように積まれるかを検証します。
-※ 出来るだけ純粋な状態で確認したいので自作OS上で動作させたかったのですが、デバッグが面倒なので32ビットLinuxで検証します。
+# Purpose
+This experiment examines what a C function call puts on the stack.
+The author wanted to test on the custom OS to minimize other influences, but used 32-bit Linux for easier debugging.
 
-# Cソース
+# C source
 
 ```test.c
 void test(char c, int i) {
@@ -18,16 +18,16 @@ int main() {
 }
 ```
 
-# GDB操作
+# Using GDB
 
 ```
 gcc -m32 -fno-pie -no-pie -O0 -o test test.c
 gdb ./test
 ```
--fno-pie → コンパイル時に PIE を作らない <br>
--no-pie → リンカで PIE を作らない
+-fno-pie → Disable position-independent executable code generation at compile time. <br>
+-no-pie → Prevent the linker from producing a PIE.
 
-GDBの命令
+GDB commands
 ```
 set disassembly-flavor intel
 disassemble main
@@ -43,7 +43,7 @@ info registers esp
 #1  0x565561cf in main () at test.c:28
 
 
-# 機械語及びスタックを確認
+# Inspecting the machine code and stack
 
 ```
 (gdb) disassemble main
@@ -88,9 +88,9 @@ esp            0xffffd1a4          0xffffd1a4
 0xffffd1b4:	0x9a	0x78	0x56	0x34	0x00	0xe0	0xf9	0xf7
 ```
 
-メモリ
+Memory
 
-アドレスを4バイトで割り切れるように配置するため、必ずしも変数が隣接するという訳ではないようです。
+Objects are aligned to four-byte boundaries where required, so variables need not be adjacent.
 ```
 0xffffd1a4: 0x6c
 0xffffd1a5: 0xe6
@@ -101,10 +101,10 @@ esp            0xffffd1a4          0xffffd1a4
 0xffffd1aa: 0xff
 0xffffd1ab: 0xff
 
-0xffffd1ac: 0x94 <<< 戻りアドレス (callによって積まれる)
+0xffffd1ac: 0x94 <<< Return address (pushed by call)
 0xffffd1ad: 0x91
 0xffffd1ae: 0x04
-0xffffd1af: 0x08 <<< 戻りアドレス
+0xffffd1af: 0x08 <<< Return address
 0xffffd1b0: 0x12 <<< char c
 0xffffd1b1: 0x00
 0xffffd1b2: 0x00
@@ -120,9 +120,9 @@ esp            0xffffd1a4          0xffffd1a4
 0xffffd1bb: 0xf7
 ```
 
-# call = push+jmpを証明
+# Reproducing call with push and jmp
 
-Linux32ビット(ubuntu)で検証します。
+Run this experiment on 32-bit Linux (Ubuntu).
 
 ```bash
 test@test-fujitsu:~/kaihatsu/ctoasm$ ./call_push_ret 
@@ -144,16 +144,16 @@ section .text
 global _start
 
 _start:
-    ; ==== callで呼ぶ ====
+    ; ==== Call with call ====
     call func1
 
-    ; ==== push+jmpで再現 ====
+    ; ==== Reproduce the call with push and jmp ====
     push dword ret_label
     jmp func1
     
 ret_label:
 
-    ; 表示: ret_labelに戻ってきたことを確認
+    ; Print a message to verify that execution returned to ret_label.
     mov eax, 4      ; sys_write
     mov ebx, 1      ; stdout
     mov ecx, msg2
@@ -167,13 +167,13 @@ ret_label:
 
 ; =====================
 func1:
-    ; 表示: func1に入ったことを確認
+    ; Print a message to verify that execution reached func1.
     mov eax, 4      ; sys_write
     mov ebx, 1      ; stdout
     mov ecx, msg1
     mov edx, len1
     int 0x80
 
-    ret              ; 戻り先へ
+    ret              ; Return to the caller.
 ```
 

@@ -1,14 +1,14 @@
 [BITS 16]
 
-; DS:SIがDAP構造体を指しているためこの2つのレジスタは変更厳禁
-; DAP 構造体配置 (DS:SI 基準点):
-; +0x00 : db 0x10        ; 大きさ (16バイト)
-; +0x01 : db 0x00        ; 予約
-; +0x02 : dw sectors     ; 読み込むセクタ数
-; +0x04 : dw offset     ; バッファオフセット
-; +0x06 : dw segment    ; バッファセグメント
-; +0x08 : dd lba_low    ; LBA 下位32bit
-; +0x0C : dd lba_high   ; LBA 上位32bit
+; DS:SI points to the DAP. Preserve both registers.
+; DAP layout (relative to DS:SI):
+; +0x00 : db 0x10        ; Size (16 bytes)
+; +0x01 : db 0x00        ; Reserved
+; +0x02 : dw sectors     ; Number of sectors to read
+; +0x04 : dw offset     ; Buffer offset
+; +0x06 : dw segment    ; Buffer segment
+; +0x08 : dd lba_low    ; Low 32 bits of the LBA
+; +0x0C : dd lba_high   ; High 32 bits of the LBA
 
 %define ATA_PRIMARY_DATA_16   0x1F0   ; Data Register (16-bit)
 %define ATA_PRIMARY_READ_SECTORS_8    0x1F2   ; Sector Count [7:0]
@@ -22,7 +22,7 @@ ata_secter_read:
     pusha
     push es
     
-    ; ATA BSY 待ち
+    ; Wait for ATA BSY to clear.
 .wait_bsy:
     mov dx, ATA_PRIMARY_STATUS_8
     in al, dx
@@ -31,15 +31,15 @@ ata_secter_read:
 
     ; Drive / LBA / Master
     mov dx, ATA_PRIMARY_LBA_27_24_8
-    mov al, 0xE0 ; LBA24-27は0固定
+    mov al, 0xE0 ; LBA bits 24–27 are always zero.
     out dx, al
 
-    ; セクタ数指定（DAP+2 から取得）
+    ; Set the sector count from DAP+2.
     mov dx, ATA_PRIMARY_READ_SECTORS_8
     mov al, [si+2]
     out dx, al
     
-    mov ax, [si+8] ; LBA下位32ビット(実際には23BITまでしか使用していない)
+    mov ax, [si+8] ; Low 32 bits of the LBA (only bits through 23 are used).
 
     ; LBA 0-7
     mov dx, ATA_PRIMARY_LBA_7_0_8
@@ -52,19 +52,19 @@ ata_secter_read:
 
     ; LBA 16-23
     mov dx, ATA_PRIMARY_LBA_23_16_8
-    xor al, al              ; LBA[23:16] = 0 ; 0固定
+    xor al, al              ; LBA[23:16] = 0 ; Always zero.
     out dx, al
 
-    ; 読み込み開始の命令をHDDへ送る
+    ; Issue the read command to the HDD.
     mov dx, ATA_PRIMARY_STATUS_8
     mov al, 0x20
     out dx, al
 
-    ; 読み込むセクタ数
+    ; Number of sectors to read
     xor cx, cx
     mov cl, [si+2]
 
-    ; バッファアドレスをDAPから設定（si+4=offset, si+6=segment）
+    ; Load the buffer address from the DAP (si+4=offset, si+6=segment).
     mov bx, [si+4]      ; buffer offset
     mov ax, [si+6]      ; buffer segment
     mov es, ax
@@ -87,7 +87,7 @@ ata_secter_read:
     jnz .read_word
     loop .read_sector
     
-    ; 成功
+    ; Success
     clc ; CF=0
     xor ah, ah
     jmp .done

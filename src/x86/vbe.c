@@ -4,20 +4,20 @@
 #include "fontdata.h"
 #include "debug/debug_print.h"
 
-// RGB565採用
+// Use RGB565.
 
-vbe_mode_info_t *vbe = NULL; // BMPからも参照している為一旦広域変数
+vbe_mode_info_t *vbe = NULL; // Keep this global for now because the BMP renderer also needs it.
 
-static uint16_t *fb_base = NULL;   // 16bpp 固定（1ピクセル = 2バイト）
-static uint32_t  fb_pitch = 0;     // 1行のバイト数
+static uint16_t *fb_base = NULL;   // Fixed at 16 bpp (two bytes per pixel).
+static uint32_t  fb_pitch = 0;     // Bytes per scan line
 static uint32_t  fb_width  = 0;
 static uint32_t  fb_height = 0;
 
-static uint16_t *backbuf   = NULL; // 裏画面（一旦ユーザ描画専用）
-//#define BACKBUF_ADDR  0x00A00000u  // 裏画面置き場 
+static uint16_t *backbuf   = NULL; // Back buffer, currently dedicated to user drawing.
+//#define BACKBUF_ADDR  0x00A00000u  // Back buffer address
 
 /* ---------------------------------------------------------
- * VBE 初期化
+ * Initialize VBE.
  * --------------------------------------------------------- */
 void vbe_video_init(void)
 {
@@ -32,28 +32,28 @@ void vbe_video_init(void)
 
     //backbuf  = (uint16_t *)BACKBUF_ADDR;
 
-    vbe_clear(0x0000); /* 黒 */
+    vbe_clear(0x0000); /* Black */
 }
 
 /* ---------------------------------------------------------
- * 画面クリア
+ * Clear the screen.
  *
- * color : RGB565 の 16bit値
+ * color: 16-bit RGB565 value.
  * --------------------------------------------------------- */
 void vbe_clear(uint16_t color)
 {
     if (!fb_base) return;
 
     for (uint32_t y = 0; y < fb_height; y++) {
-        uint8_t *row_bytes = (uint8_t *)fb_base + y * fb_pitch; // バイト単位で探す為に8ビット
-        uint16_t *row = (uint16_t *)row_bytes; // 16bppなので2バイトずつ進めたい
+        uint8_t *row_bytes = (uint8_t *)fb_base + y * fb_pitch; // Use byte addressing to locate the scan line.
+        uint16_t *row = (uint16_t *)row_bytes; // Use 16-bit elements to advance by two bytes per pixel.
 
         for (uint32_t x = 0; x < fb_width; x++) {
             row[x] = color;
         }
     }
 
-    // 裏画面
+    // Back buffer
 /*
     for (uint32_t y = 0; y < fb_height; y++) {
         uint16_t *row = (uint16_t *)((uint8_t *)backbuf + y * fb_pitch); 
@@ -66,7 +66,7 @@ void vbe_clear(uint16_t color)
 }
 
 /* ---------------------------------------------------------
- * 1ピクセル描画（16bpp・変換なし）
+ * Draw one pixel (16 bpp, no conversion).
  * --------------------------------------------------------- */
 static void putpixel(int x, int y, uint16_t color)
 {
@@ -80,7 +80,7 @@ static void putpixel(int x, int y, uint16_t color)
 }
 
 /* ---------------------------------------------------------
- * 文字描画
+ * Draw a character.
  * --------------------------------------------------------- */
 void draw_char(int x, int y, char c, uint16_t fg_color)
 {
@@ -99,7 +99,7 @@ void draw_char(int x, int y, char c, uint16_t fg_color)
 }
 
 /* ---------------------------------------------------------
- * 矩形
+ * Draw a rectangle.
  * --------------------------------------------------------- */
 void draw_rect(int x, int y, int w, int h, uint16_t color)
 {
@@ -113,7 +113,7 @@ void draw_rect(int x, int y, int w, int h, uint16_t color)
 }
 
 /* ---------------------------------------------------------
- * 裏画面を一気にVRAMへ流し込む
+ * Copy the entire back buffer to VRAM.
  * --------------------------------------------------------- */
 /*
 void vbe_flip(void)
@@ -123,7 +123,7 @@ void vbe_flip(void)
     uint8_t *dst = (uint8_t *)fb_base;
 
     uint32_t fb_size = fb_pitch * fb_height;
-    // 32bit ずつコピー。
+    // Copy 32 bits at a time.
     for (uint32_t i = 0; i < fb_size; i += 4)
         *(uint32_t *)(dst + i) = *(uint32_t *)(src + i);
 }

@@ -1,5 +1,5 @@
 read_cursor_1d:
-    ; 戻り値 AX = カーソル位置 (0〜1999)
+    ; Return AX = cursor position (0–1999).
 
     mov dx, 0x3D4
     mov al, 0x0E
@@ -17,7 +17,7 @@ read_cursor_1d:
     ret
 
 set_cursor_1d:
-    ; AX = カーソル位置
+    ; AX = cursor position
     mov cx, ax
 
     mov dx, 0x3D4
@@ -37,14 +37,14 @@ set_cursor_1d:
     ret
     
 tty:
-    mov cl, al              ; 表示文字退避
+    mov cl, al              ; Save the character to display.
 
     cmp cl, 0x0D
     je .cr
     cmp cl, 0x0A
     je .lf
 
-    ; 通常文字
+    ; Ordinary character
     call read_cursor_1d
     shl ax, 1
     mov di, ax
@@ -63,19 +63,19 @@ tty:
     ret
 
 .cr:
-    ; 行頭に戻る（列を0に）
+    ; Return to the start of the line (column 0).
     call read_cursor_1d      ; AX = pos
     mov bx, 80
     xor dx, dx
-    div bx                   ; AX = 行番号, DX = 列
-    mul bx                   ; AX = 行頭のpos
+    div bx                   ; AX = row, DX = column
+    mul bx                   ; AX = position at the start of the line
     call set_cursor_1d
     ret
 
 .lf:
-    ; 1行下（列はそのまま）
+    ; Move down one row without changing the column.
     call read_cursor_1d      ; AX = pos
-    add ax, 80               ; 1行分足すだけ    
+    add ax, 80               ; Advance by one row.
     call set_cursor_1d
     ret
     

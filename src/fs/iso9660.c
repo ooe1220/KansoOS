@@ -14,22 +14,22 @@
 
 #define ISO_PVD_LBA       16u
 #define ISO_SECTOR_SIZE   2048u
-#define ISO_ROOT_OFFSET   156u // 構造体使うまでも無いのでオフセットで指す
+#define ISO_ROOT_OFFSET   156u // Use an offset because this access does not need a structure.
 #define ISO_MAGIC         "CD001"
 
-#define ISO_REC_FLAGS    25u      /* 追加: 0x02 = ディレクトリ */
+#define ISO_REC_FLAGS    25u      /* 0x02 marks a directory. */
 
-/* レコード内オフセット */
+/* Offsets within a directory record */
 #define ISO_REC_EXTENT    2u
 #define ISO_REC_SIZE      10u
 
-/* ---- 全局（ファイル内 static）: FAT16 の g_fat_lba 等と同じ役割 ---- */
+/* ---- File-scoped state, analogous to FAT16's g_fat_lba and related fields ---- */
 static uint32_t g_iso_root_lba  = 0;
 static uint32_t g_iso_root_size = 0;
 
 
 
-/* リトルエンディアンの u32 をホスト順に（環境になければこれで OK） */
+/* Convert a little-endian u32 to host byte order without a library helper. */
 static uint32_t le32(const uint8_t *b)
 {
     return (uint32_t)b[0]
@@ -38,7 +38,7 @@ static uint32_t le32(const uint8_t *b)
          | ((uint32_t)b[3] << 24);
 }
 
-/* 名前の開始位置 = 固定部直後 + 拡張属性分 */
+/* The name starts after the fixed portion and any extended attributes. */
 static const uint8_t *iso_name_ptr(const iso_dir_rec_t *rec)
 {
     return (const uint8_t *)rec + ISO_DIR_REC_FIXED_SZ + rec->ext_attr_len;
@@ -46,7 +46,7 @@ static const uint8_t *iso_name_ptr(const iso_dir_rec_t *rec)
 
 int iso9660_init(void)
 {
-    uint8_t pvd[ISO_SECTOR_SIZE]; // PVD、ルートの位置を知る為に使用
+    uint8_t pvd[ISO_SECTOR_SIZE]; // Use the PVD to locate the root directory.
     const uint8_t *rec;
     uint32_t extent, size;
     block_dev_t *dev = bootdev_get();
@@ -54,25 +54,25 @@ int iso9660_init(void)
     if (!dev || !dev->read)
         return -1;
 
-    /* CD は 2048 バイト/セクタであることを確認 */
+    /* Verify that the CD uses 2048-byte sectors. */
     if (dev->block_size != ISO_SECTOR_SIZE) {
         kputs("iso9660: unexpected block size\n");
         return -1;
     }
 
-    /* ① PVD を読む */
+    /* 1. Read the PVD. */
     if (block_read(dev, ISO_PVD_LBA, 1, pvd) != 0) {
         kputs("iso9660: read PVD(16) failed\n");
         return -1;
     }
 
-    /* ② シグネチャ確認: type=1, "CD001" */
+    /* 2. Verify type=1 and the "CD001" signature. */
     if (pvd[0] != 0x01 || memcmp(pvd + 1, ISO_MAGIC, 5) != 0) {
         kputs("iso9660: not an ISO9660 volume (no PVD)\n");
         return -1;
     }
 
-    /* ③ PVD+156 のルートレコードから extent / size を取出す */
+    /* 3. Read the extent and size from the root directory record at PVD+156. */
     rec = pvd + ISO_ROOT_OFFSET;
 
     if (rec[0] < 34) {
@@ -95,7 +95,7 @@ int iso9660_init(void)
     return 0;
 }
 
-/* 1 レコードの名前だけ表示（;1 はそのまま / 定義すれば削る） */
+/* Print only the name of one record. Keep ;1 unless stripping is enabled. */
 static void iso_print_name(const iso_dir_rec_t *rec)
 {
     const uint8_t *name = iso_name_ptr(rec);
@@ -117,12 +117,12 @@ void iso9660_list_names_only(const void *buf, int bufsz)
     while (p < end) {
         const iso_dir_rec_t *rec = (const iso_dir_rec_t *)p;
 
-        if (rec->len == 0)                       /* 終端 */
+        if (rec->len == 0)                       /* End marker */
             break;
         if (rec->len < ISO_DIR_REC_FIXED_SZ || p + rec->len > end)
-            break;                               /* 壊れ防止 */
+            break;                               /* Guard against malformed records. */
 
-        /* カレント(0x00) / 親(0x01) はスキップしないならこの if を消す */
+        /* Remove this check to include the current (0x00) and parent (0x01) directory entries. */
         const uint8_t *name = iso_name_ptr(rec);
         if (rec->id_len == 1 && (name[0] == 0x00 || name[0] == 0x01)) {
             p += rec->len;
@@ -132,7 +132,7 @@ void iso9660_list_names_only(const void *buf, int bufsz)
         iso_print_name(rec);
         kputs(rec->flags & ISO_FILE_DIR ? "/\n" : "\n");
 
-        p += rec->len;                           /* 可変長なので len ずつ進む */
+        p += rec->len;                           /* Records vary in size, so advance by len bytes. */
     }
 }
 
@@ -149,7 +149,7 @@ void iso9660_list_root(void)
     iso9660_list_names_only(root, 2048);
 }
 
-/* ルート内から名前一致のレコードを探す（FAT16 の fat16_find_file 相当） */
+/* Find the record with a matching name in the root directory, analogous to fat16_find_file. */
 static int iso9660_find_file(const char *name, uint32_t *extent, uint32_t *size)
 {
     uint8_t root[ISO_SECTOR_SIZE];
@@ -163,9 +163,9 @@ static int iso9660_find_file(const char *name, uint32_t *extent, uint32_t *size)
         return 0;
     }
 
-    //kprintf(name); // catbim.cとでた
+    //kprintf(name); // Printed catbim.c during debugging.
 
-    /* "KERNEL.BIN" の長さ。';' 以降（バージョン）は無視する */
+    /* Length of "KERNEL.BIN". Ignore the version suffix beginning with ';'. */
     while (name[namelen] && name[namelen] != ';') namelen++;
 
 
@@ -182,10 +182,10 @@ static int iso9660_find_file(const char *name, uint32_t *extent, uint32_t *size)
             const uint8_t *rn = iso_name_ptr(rec);
             int rlen = 0;
 
-            /* ISO の名前は "KERNEL.BIN;1"。';' の前まで比較する */
+            /* An ISO name looks like "KERNEL.BIN;1". Compare up to the ';'. */
             while (rlen < rec->id_len && rn[rlen] != ';') rlen++;
 
-            // 比較対象も文字列を表示
+            // Print the candidate name as well.
             //for (int i = 0; i < rlen; i++) kputc(rn[i]);
             //kputs("\n"); 
 
@@ -203,7 +203,7 @@ static int iso9660_find_file(const char *name, uint32_t *extent, uint32_t *size)
     return 0;
 }
 
-// ファイル名を大文字化（';'以降は無視）。
+// Convert the filename to uppercase, ignoring the suffix beginning with ';'.
 static void iso_uppername(const char *src, char *dst)
 {
     int i = 0;
@@ -226,7 +226,7 @@ iso_uppername(name, upper);
     //if (!iso9660_find_file(name, &extent, &size)) return -1;
 if (!iso9660_find_file(upper, &extent, &size)) return -1;
 
-    file->first_unit = extent;   /* ★ ISO9660 は「開始 LBA」として使う */
+    file->first_unit = extent;   /* ISO 9660 uses this field for the starting LBA. */
     file->size       = size;
     file->pos        = 0;
     return 0;
@@ -239,11 +239,11 @@ static int iso9660_read(struct kfile *file, void *buf, int size)
 
     if (!file || !file->used || !g_fs_blk) return -1;
 
-    /* ISO9660 のファイルは連続配置なので、「開始LBA + pos/2048」で直読める */
+    /* ISO 9660 file data is contiguous, so read directly from starting LBA + pos/2048. */
     if (file->pos >= file->size) return 0;   /* EOF */
 
     want = (size + ISO_SECTOR_SIZE - 1u) / ISO_SECTOR_SIZE;
-    nsec = (want < 8u) ? want : 8u;          /* 1回の上限（バッファ溢れ防止） */
+    nsec = (want < 8u) ? want : 8u;          /* Cap the transfer size to avoid overflowing the buffer. */
 
     if (block_read(g_fs_blk, file->first_unit + file->pos / ISO_SECTOR_SIZE,
                    nsec, buf) != 0)

@@ -10,7 +10,7 @@ mb_header:
 
 start:
     cli
-    mov esp, 0x90000     ; 適当なスタック
+    mov esp, 0x90000     ; Temporary stack
     call kmain
     hlt
 

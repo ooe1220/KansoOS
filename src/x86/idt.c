@@ -1,22 +1,22 @@
 #include "idt.h"
 
 /*
- IDT 1個分の構造体
+ Structure for one IDT entry
 */
 struct idt_entry {
-    uint16_t offset_low;;  // ISR アドレス下位 16bit
-    uint16_t selector;     // コードセグメント
-    uint8_t  zero;         // 常に 0
+    uint16_t offset_low;;  // Low 16 bits of the ISR address
+    uint16_t selector;     // Code segment
+    uint8_t  zero;         // Always zero
     uint8_t  type_attr;
-    uint16_t offset_high;  // ISR アドレス上位 16bit
+    uint16_t offset_high;  // High 16 bits of the ISR address
 } __attribute__((packed));
 
 /*
- * IDTR に渡す構造体
- * lidt 命令は
- *   limit : IDT 全体の大きさ - 1
- *   base  : IDT 配列の先頭アドレス
- *  が必要
+ * Descriptor loaded into IDTR.
+ * The lidt instruction requires:
+ *     limit : total size of the IDT minus one
+ *     base  : address of the first IDT entry
+ *  These fields form the IDTR operand.
  */
 struct idt_ptr {
     uint16_t limit;
@@ -25,20 +25,20 @@ struct idt_ptr {
 
 
 /*
- * IDT 本体
- * 256 個分（CPU 仕様）
+ * Interrupt Descriptor Table
+ * 256 entries, as specified by the CPU.
  *
- * 0〜31   : CPU 例外
- * 32〜47  : IRQ (PIC リマップ後)
+ * 0–31  : CPU exceptions
+ * 32–47 : IRQs after PIC remapping
  * 48〜255 : 
  */
 static struct idt_entry idt[256];
 
 /*
- * IDTに1個分処理を設定する関数
+ * Install a handler in one IDT entry.
  *
- * n       : IDT 番号（例外番号 / IRQ 番号）
- * handler : ISR のアドレス
+ *   n       : IDT vector (exception or IRQ)
+ *   handler : ISR address
  */
 void idt_set_gate(int n, uint32_t handler) {
     idt[n].offset_low  = handler & 0xFFFF;
@@ -49,7 +49,7 @@ void idt_set_gate(int n, uint32_t handler) {
 }
 
 /*
- * IDTの空表をCPUへ登録
+ * Load the empty IDT into the CPU.
  */
 void idt_init(void) {
     struct idt_ptr idtp;

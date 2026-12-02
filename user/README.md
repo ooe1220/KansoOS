@@ -1,15 +1,15 @@
 
-# 簡素OSのsyscall流れ
+# KansoOS system call flow
 
-## ユーザ側
+## User space
 
-`lib/os.h` EAX=syscall番号を指定して、`int 0x80`で呼ぶ。
+The wrappers in `lib/os.h` put the system call number in EAX and execute `int 0x80`.
 
-## OS側
+## Kernel
 
-`x86/syscall.c`内で定義した`syscall_handler`関数だけ`syscall_entry.S`内で実装している。
+The system call functions are in `x86/syscall.c`. The `syscall_handler` entry point is implemented in `syscall_entry.S`.
 
-ユーザ側から`int 0x80`が実行されると、`syscall_entry.S`内の`syscall_handler`へ飛ぶ。
+Executing `int 0x80` in a user program transfers control to `syscall_handler` in `syscall_entry.S`.
 
-`syscall_handler`内でEAXを元にどのシステムコールかを判定し、EBX以降のレジスタから引数を取り出してスタックへ積んだあと、`x86/syscall.c`内の関数を呼び出し、その中からカーネル関数を呼び出す。
+The handler selects a system call using EAX, pushes its arguments from EBX and subsequent registers onto the stack, and calls the corresponding function in `x86/syscall.c`. That function invokes the kernel operation.
 

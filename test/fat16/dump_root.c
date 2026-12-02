@@ -4,7 +4,7 @@
 
 #define SECTOR_SIZE 512
 
-/* BPB（オフセット 11 から）。パックドでそのままマップ */
+/* Map the BPB directly at offset 11 using a packed structure. */
 struct bpb {
     uint8_t  _jmp[3];
     uint8_t  oem[8];
@@ -22,7 +22,7 @@ struct bpb {
     uint32_t tot_sec_32;      // 0x20
 } __attribute__((packed));
 
-/* ルートディレクトリの 32B エントリ */
+/* 32-byte root directory entry */
 struct dirent {
     uint8_t  name[11];
     uint8_t  attr;
@@ -35,7 +35,7 @@ int main(int argc, char **argv)
 {
     FILE *f = fopen(argv[1], "rb");
 
-    /* セクタ 0 を読んで BPB をマップ */
+    /* Read sector 0 and map the BPB. */
     uint8_t sect0[SECTOR_SIZE];
     fread(sect0, 1, SECTOR_SIZE, f);
     struct bpb *b = (struct bpb *)sect0;
@@ -55,7 +55,7 @@ int main(int argc, char **argv)
     printf("root LBA  = %u\n", root_start);
     printf("data LBA  = %u\n", data_start);
 
-    /* ルートディレクトリのセクタ列をまるごと読む */
+    /* Read every sector in the root directory. */
     uint8_t *root = malloc(root_sec * SECTOR_SIZE);
     fseek(f, root_start * SECTOR_SIZE, SEEK_SET);
     fread(root, 1, root_sec * SECTOR_SIZE, f);
@@ -64,8 +64,8 @@ int main(int argc, char **argv)
     for (int i = 0; i < b->root_ent_cnt; i++) {
         struct dirent *e = (struct dirent *)(root + i * 32);
 
-        if (e->name[0] == 0x00) break;          // 空きの終端
-        if (e->name[0] == 0xE5) continue;       // 削除済みはスキップ
+        if (e->name[0] == 0x00) break;          // Unused entry marks the end of the directory.
+        if (e->name[0] == 0xE5) continue;       // Skip deleted entries.
 
         char name[12] = {0};
         int j;

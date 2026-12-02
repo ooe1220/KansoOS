@@ -1,2 +1,2 @@
 
-このフォルダはBIOSやOSに入れる前のコードを動作確認する為の実験場です。
+This directory contains experiments for testing code before integrating it into the BIOS or OS.

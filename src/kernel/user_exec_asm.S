@@ -1,6 +1,6 @@
 #include "lib/memmap.h"
-// argc: 引数個数, argv: 引数配列
-// 引数を指定しない場合、argc=1, argv[0]=ファイル名
+// argc: argument count. argv: argument vector.
+// If no arguments are supplied, argc=1 and argv[0] is the filename.
 .global user_exec
     .type   user_exec, @function
 user_exec:
@@ -10,28 +10,28 @@ user_exec:
     push    %esi
     push    %edi
 
-    /* カーネル用ESP,EBPを静的領域へ保存 */
+    /* Save the kernel ESP and EBP in static storage. */
     cli
     mov     %esp, saved_kernel_esp
     mov     %ebp, saved_kernel_ebp
     sti
 
-    /* 引数をレジスタへ（呼び出し規約: [ebp+8]=entry,+12=argc,+16=argv） */
+    /* Load arguments into registers (calling convention: [ebp+8]=entry, +12=argc, +16=argv). */
     mov     0x8(%ebp),  %ebx      /* entry */
     mov     0xc(%ebp),  %esi      /* argc  */
     mov     0x10(%ebp), %edi      /* argv  */
 
-    /* ユーザースタックへ切替 */
+    /* Switch to the user stack. */
     mov     $USER_STACK_TOP, %esp
     xor     %ebp, %ebp
 
-    /* cdecl: 引数を逆順でプッシュ */
+    /* cdecl: Push arguments in reverse order. */
     push    %edi                  /* argv */
     push    %esi                  /* argc */
     call    *%ebx
 
-    /* 引数解放 + カーネルESP,EBP復元 */
-    add     $8, %esp // 今は不要 将来スタック保存する時の為
+    /* Release the arguments and restore the kernel ESP and EBP. */
+    add     $8, %esp // Reserved for future stack saving.
     cli
     mov     saved_kernel_esp, %esp
     mov     saved_kernel_ebp, %ebp
