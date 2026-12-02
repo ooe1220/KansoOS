@@ -1,23 +1,23 @@
 20260124
 
-# 目的
-自作OSのソースファイル量を減らすために、一部の関数は`.c`ではなく`.h`ファイルの中で直に`static`関数を実装していました。
+# Purpose
+To reduce the number of source files in the custom OS, the author defined some functions directly in .h files as `static` functions.
 
-しかしコンパイル後のファイルが妙に大きいことに気づき、逆アセンブルした結果を見てみると、呼び出し側のファイル内に関数が展開されることが判明しました。
-そこで今回は以下の検証を行います。
+The resulting binaries seemed unusually large. Disassembly showed that the compiler emitted copies of the function in the calling translation units.
+The experiment checks three cases.
 
-1. `test.c`から`lib.h`(ヘッダファイル内で`libfunc`関数を実装)を呼び出して、`test.o`内に`libfunc`が生成されることを確認→生成された
-2. `test1.c`、`test2.c`から`lib.h`を呼び出した後にリンクするとオブジェクトファイル内に`libfunc`関数が２つ生成されるかを確認→生成された
-3. `lib.c`内に実装し、`lib.h`経由で関数を呼び出し(別cファイル上の関数を呼び出す際は`static`には出来ない)、`test.o`内に`libfunc`が生成されないことを確認。→生成されなかった
+1. Include `lib.h`, which defines `libfunc`, in `test.c` and check for `libfunc` in `test.o`. The symbol is present.
+2. Include `lib.h` in both `test1.c` and `test2.c`, then link their object files. The combined object contains two copies of `libfunc`.
+3. Define the function in `lib.c` and declare it in `lib.h`. A function called from another translation unit cannot have internal linkage. The definition of `libfunc` is absent from `test.o`.
 
-# 検証
-関数が呼び出し元に生成された原因は恐らく`static`をつけたから。
-他の`.c`ファイル中の関数を呼び出す際は`static`に設定できない。
-`.h`ファイルの中に関数を実装する場合は`static`が必要。
+# Experiment
+The function is emitted in each calling translation unit because `static` gives it internal linkage.
+A definition used from another .c file needs external linkage.
+For a separate private definition in each translation unit, define the function as `static` in the header.
 
-ソースの量を減らす為に`.h`ファイル内に実装してきたが、その場合はバイナリ容量が増えてしまうので、場合に応じて取捨選択が必要かもしてない。
+Header definitions can reduce the number of source files at the cost of a larger binary. The preferred organization depends on the case.
 
-# lib.hの中に関数を実装する
+# Define the function in lib.h
 
 ```lib.h
 static int libfunc(int x) {
@@ -25,7 +25,7 @@ static int libfunc(int x) {
 }
 ```
 
-# `test.o`内に`libfunc`が生成されることを確認
+# Check that test.o contains libfunc
 
 ```test.c
 #include "lib.h"
@@ -37,10 +37,10 @@ int main(void) {
 
 ```bash
 test@test-fujitsu:~/kaihatsu/ctoasm$ gcc -m32 -ffreestanding -nostdlib -fno-pic -fno-pie -O0 -g test.c -o test.o
-/usr/bin/ld: 警告: 无法找到项目符号 _start; 缺省为 0000000000001000
+/usr/bin/ld: warning: cannot find entry symbol _start; defaulting to 0000000000001000
 test@test-fujitsu:~/kaihatsu/ctoasm$ objdump -d -M intel test.o
 
-test.o：     文件格式 elf32-i386
+test.o:     file format elf32-i386
 
 
 Disassembly of section .text:
@@ -64,7 +64,7 @@ Disassembly of section .text:
 test@test-fujitsu:~/kaihatsu/ctoasm$ 
 ```
 
-# `libfunc`関数が２つ生成されるかを確認
+# Check whether two copies of libfunc are emitted
 
 ```test1.c
 #include "lib.h"
@@ -88,7 +88,7 @@ gcc -m32 -ffreestanding -nostdlib -fno-pic -fno-pie -O0 -g -c test2.c -o test2.o
 objdump -d -M intel test1.o
 objdump -d -M intel test2.o
 
-test1.o：     文件格式 elf32-i386
+test1.o:     file format elf32-i386
 
 
 Disassembly of section .text:
@@ -110,7 +110,7 @@ Disassembly of section .text:
   18:	c9                   	leave  
   19:	c3                   	ret    
 
-test2.o：     文件格式 elf32-i386
+test2.o:     file format elf32-i386
 
 
 Disassembly of section .text:
@@ -134,12 +134,12 @@ Disassembly of section .text:
 test@test-fujitsu:~/kaihatsu/ctoasm$ 
 ```
 
-リンクして1つのオブジェクトファイルにする
+Link the two objects into a single object file.
 ```
 test@test-fujitsu:~/kaihatsu/ctoasm$ ld -m elf_i386 -r test1.o test2.o -o combined.o
 test@test-fujitsu:~/kaihatsu/ctoasm$ objdump -d -M intel combined.o
 
-combined.o：     文件格式 elf32-i386
+combined.o:     file format elf32-i386
 
 
 Disassembly of section .text:
@@ -181,7 +181,7 @@ test@test-fujitsu:~/kaihatsu/ctoasm$
 ```
 
 
-# `lib.c`内に実装し、`lib.h`経由で関数を呼び出す
+# Define the function in lib.c and declare it in lib.h
 
 ```test.c
 #include "lib.h"
@@ -211,10 +211,10 @@ int libfunc(int x);
 ```bash
 test@test-fujitsu:~/kaihatsu/ctoasm$ gcc -m32 -ffreestanding -nostdlib -fno-pic -fno-pie -O0 -g -c test.c -o test.o
 test@test-fujitsu:~/kaihatsu/ctoasm$ gcc -m32 -ffreestanding -nostdlib -fno-pic -fno-pie -O0 -g lib.c -o lib.o
-/usr/bin/ld: 警告: 无法找到项目符号 _start; 缺省为 0000000000001000
+/usr/bin/ld: warning: cannot find entry symbol _start; defaulting to 0000000000001000
 test@test-fujitsu:~/kaihatsu/ctoasm$ objdump -d -M intel test.o
 
-test.o：     文件格式 elf32-i386
+test.o:     file format elf32-i386
 
 
 Disassembly of section .text:
@@ -237,7 +237,7 @@ Disassembly of section .text:
   25:	c3                   	ret    
 test@test-fujitsu:~/kaihatsu/ctoasm$ objdump -d -M intel lib.o
 
-lib.o：     文件格式 elf32-i386
+lib.o:     file format elf32-i386
 
 
 Disassembly of section .text:

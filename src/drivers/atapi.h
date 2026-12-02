@@ -4,12 +4,12 @@
 #include "stdint.h"
 
 /*
- * ATAPI デバイス情報構造体
+ * ATAPI device information
  */
 struct atapi_dev {
-    int present;                  // デバイスが存在するか (1 = あり)
-    char model[41];               // モデル名（NULL終端、最大40文字）
-    // 必要に応じて他のフィールド（容量、LBA対応など）を追加可能
+    int present;                  // Device presence (1 means present)
+    char model[41];               // Model name (NUL-terminated, at most 40 characters)
+    // Add fields such as capacity and LBA support as needed.
 };
 
 

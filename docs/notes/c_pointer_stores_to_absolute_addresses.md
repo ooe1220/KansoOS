@@ -1,6 +1,6 @@
 20260116
-# 目的
-ポインタにアドレスを直に代入して、メモリへ値を格納した場合にどのようなコードが生成されるのかを調べます。
+# Purpose
+This experiment examines the code a compiler generates when a pointer is assigned a literal address and used to store a value in memory.
 
 ```test.c
 void foo(void) {
@@ -11,10 +11,10 @@ void foo(void) {
 ```
 
 ```linker.ld
-ENTRY(foo) # 実行開始する関数
+ENTRY(foo) # Entry point
 
 SECTIONS {
-    /* 0x8000〜の領域に読み込む想定 */
+    /* The program is loaded at 0x8000. */
     . = 0x8000;
 
     .text : {
@@ -60,7 +60,7 @@ objdump -D -b binary -m i386 -M intel test.bin
 ```bash
 test@test-fujitsu:~/kaihatsu/ctoasm$ objdump -D -b binary -m i386 -M intel test.bin
 
-test.bin：     文件格式 binary
+test.bin:     file format binary
 
 
 Disassembly of section .data:
@@ -82,13 +82,13 @@ test@test-fujitsu:~/kaihatsu/ctoasm$
 ```
 
 EAX=0xB8000
-[EAX]=0x41(AのASCII)
-の様になっている。
-アドレスをレジスタに入れて、レジスタ経由でメモリに値を格納するコードが生成されました。
+[EAX]=0x41 (ASCII 'A')
+The instructions above perform this store.
+The generated code loads the address into a register and stores the value through that register.
 
-# 最適化した場合
+# With optimization
 
-以下の様に`-O2`オプションをつけてコンパイルした場合を見てみます。
+Compile with `-O2` and examine the result.
 
 ```bash
 gcc -m32 -ffreestanding -fno-pic -fno-pie -O2 -c test.c
@@ -97,7 +97,7 @@ gcc -m32 -ffreestanding -fno-pic -fno-pie -O2 -c test.c
 ```bash
 test@test-fujitsu:~/kaihatsu/ctoasm$ objdump -D -b binary -m i386 -M intel test.bin
 
-test.bin：     文件格式 binary
+test.bin:     file format binary
 
 
 Disassembly of section .data:
@@ -109,4 +109,4 @@ Disassembly of section .data:
 test@test-fujitsu:~/kaihatsu/ctoasm$ 
 ```
 
-絶対アドレス書き込みに変わりました。
+The compiler now uses an absolute-address store.

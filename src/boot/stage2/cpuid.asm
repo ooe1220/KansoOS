@@ -1,24 +1,24 @@
 bits 16
 
 ; ============================================================
-; CPUID 対応判定（実モード）
-;   EFLAGS の bit21 (ID) を反転できるかを見る
-;   戻り値: AL = 1 : CPUID あり / 0 : なし
+; Check CPUID support in real mode.
+; Check whether EFLAGS bit 21 (ID) can be toggled.
+; Returns AL = 1 if CPUID is supported, or 0 otherwise.
 ; ============================================================
-; 注意　CPUIDの無い環境が無く、無い場合は未検証。今後86BOXで確認予定
+; The unsupported path is untested because no CPU without CPUID was available. Testing in 86Box is planned.
 cpuid_check:
-    pushfd                  ; 現在の EFLAGS を退避
+    pushfd                  ; Save the current EFLAGS.
     pop     eax
-    mov     ecx, eax        ; 比較用に保存
-    xor     eax, 0x200000   ; bit21 (ID) を反転
+    mov     ecx, eax        ; Save a copy for comparison.
+    xor     eax, 0x200000   ; Toggle bit 21 (ID).
     push    eax
     popfd
     pushfd
-    pop     eax             ; 反転が効いたか読み戻す
+    pop     eax             ; Read back EFLAGS to check whether the bit changed.
     push    ecx
-    popfd                   ; EFLAGS を復元
+    popfd                   ; Restore EFLAGS.
 
-    xor     eax, ecx        ; bit21 が変化していれば 0 以外
+    xor     eax, ecx        ; The result is nonzero if bit 21 changed.
     jz      .no_cpuid
 
     mov si, msg_cpuid_ok

@@ -1,25 +1,25 @@
 bits 16
 real_to_prot:
     
-    ; 返りアドレス保存
-    pop ax                      ; near call が積んだ戻り先IP
+    ; Save the return address.
+    pop ax                      ; Return IP pushed by the near call
     mov [pm_return_ip16], ax
     mov [pm_return_cs16], cs
 
-    ; GDT読み込み
+    ; Load the GDT.
     lgdt [gdt_descriptor]
 
-    ; 32bitモード有効化
+    ; Enable 32-bit protected mode.
     mov eax, cr0
     or eax, 1
     mov cr0, eax
 
-    ; 32ビットコードへ跳ぶ
+    ; Jump to 32-bit code.
     jmp dword 0x08:pm_start
 
 bits 32
 pm_start:
-    ; データセグメント設定（フラット）
+    ; Set up flat data segments.
     mov ax, 0x10
     mov ds, ax
     mov es, ax
@@ -28,12 +28,12 @@ pm_start:
     mov ss, ax
     mov esp, 0x900000
 
-    ; 返りアドレス = CS *16 + IP (16bitの時に保存した返りアドレスCS:IPから32ビットのアドレスを計算)
+    ; Return address = CS * 16 + IP. Convert the saved 16-bit CS:IP to a linear address.
     xor  eax, eax
     mov  ax, [pm_return_cs16]     ; CS
     shl  eax, 4                   ; CS << 4
     movzx ebx, word [pm_return_ip16]
-    add  eax, ebx                 ; EAX = CS*16 + IP (20bit 実アドレス)
+    add  eax, ebx                 ; EAX = CS*16 + IP (20-bit real-mode address)
     push eax
     ret
 
@@ -46,8 +46,8 @@ prot_to_real: ; 32bit mode -> 16bit mode
     pop eax
     mov [pm_return_eip32], eax
 
-    ; 16ビットデータセグメントを設定する 0x20 = GDT[4]
-    ; D=0なので命令を16ビットととして実行する
+    ; Select the 16-bit data segment. 0x20 selects GDT[4].
+    ; D=0 selects 16-bit default instruction sizes.
     mov ax, 0x20
     mov ds, ax
     mov es, ax
@@ -66,7 +66,7 @@ rm_seg:
     and eax, 0xFFFFFFFE
     mov cr0, eax
     
-    ; CS = 0として16bitモードへ突入
+    ; Enter 16-bit mode with CS = 0.
     jmp 0:real_mode
 
 real_mode:
@@ -85,8 +85,8 @@ real_mode:
     mov eax,  [pm_return_eip32]
 
     mov edx, eax
-    and dx, 0x0F                 ; IP = 下位4bit（剰余）
-    shr eax, 4                   ; CS = 上位側（÷16）
+    and dx, 0x0F                 ; IP = low four bits (remainder).
+    shr eax, 4                   ; CS = upper bits (divide by 16).
 
     push ax                      ; CS
     push dx                      ; IP
@@ -117,9 +117,9 @@ gdt_descriptor:
 ; ----------RETURN ADDRESS------------
 
 align 4
-pm_return_ip16:   dw 0x0000            ; 16bit->32bit callが積んだ戻り先 IP
-pm_return_cs16:   dw 0x0000            ; 16bit 戻り先 CS
+pm_return_ip16:   dw 0x0000            ; Return IP pushed by the 16-bit to 32-bit call
+pm_return_cs16:   dw 0x0000            ; 16-bit return CS
 
-pm_return_eip32:  dd 0x00000000   ; 32bit->16bit callが積んだ戻り先 EIP
+pm_return_eip32:  dd 0x00000000   ; Return EIP pushed by the 32-bit to 16-bit call
 
 enter_rm db "Returned to Real Mode.", 0x0D, 0x0A, 0

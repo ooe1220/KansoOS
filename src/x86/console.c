@@ -4,14 +4,14 @@
 #include "timer.h"
 #include "./lib/itoa.h"
 
-// 文字サイズ・画面構成（800x600 / フォント8x16）
+// Character size and screen layout (800x600, 8x16 font)
 #define CHAR_W  8
 #define CHAR_H  16
 #define COLS    (800 / CHAR_W)
 #define ROWS    (600 / CHAR_H)
 
 /* =========================================================
- * 色定義（RGB565 の uint16_t のみ）
+ * Colors encoded as RGB565 uint16_t values
  * ========================================================= */
 #define COLOR_BLACK   0x0000
 #define COLOR_WHITE   0xFFFF
@@ -20,20 +20,20 @@
 #define COLOR_BLUE    0x001F
 #define COLOR_YELLOW  0xFFE0
 
-#define FG_COLOR  COLOR_GREEN   // 文字色
-#define BG_COLOR  COLOR_BLACK    // 背景色
+#define FG_COLOR  COLOR_GREEN   // Text color
+#define BG_COLOR  COLOR_BLACK    // Background color
 
 void cursor_clear(void);
 
-// カーソル位置
+// Cursor position
 int cx = 0;
 int cy = 0;
 
-// 文字バッファ
+// Text buffer
 static char text_buf[ROWS][COLS];
 
 /* ---------------------------------------------------------
- * コンソール初期化
+ * Initialize the console.
  * --------------------------------------------------------- */
 void console_init(void) {
     cx = 0;
@@ -47,21 +47,21 @@ void console_init(void) {
 }
 
 /* ---------------------------------------------------------
- * スクロール（1行分上にシフト）
+ * Scroll up by one row.
  * --------------------------------------------------------- */
-/* こっちはVRAM読みが発生して重い
+/* This approach is slow because it reads from VRAM.
 static void scroll(void) {
     uint8_t *fb = (uint8_t *)vbe->vram_addr;
     uint32_t pitch = vbe->lfb_pitch;
 
-    // 上に 16px シフト（memmove で自己上書き対策）
+    // Shift up by 16 pixels. memmove handles the overlap.
     for (int y = CHAR_H; y < 600; y += CHAR_H) {
         uint8_t *dst = fb + (y - CHAR_H) * pitch;
         uint8_t *src = fb + y * pitch;
         memcpy(dst, src, pitch * CHAR_H);
     }
 
-    // 最下行を背景色でクリア
+    // Clear the bottom row with the background color.
     draw_rect(0, (ROWS - 1) * CHAR_H, COLS * CHAR_W, CHAR_H, BG_COLOR);
 
     cy = ROWS - 1;
@@ -69,16 +69,16 @@ static void scroll(void) {
 }
 */
 static void scroll(void) {
-    // text_buf を1行ずつずらす
+    // Shift text_buf up one row.
     for (int y = 0; y < ROWS - 1; y++) {
         memcpy(text_buf[y], text_buf[y + 1], COLS);
     }
     memset(text_buf[ROWS - 1], ' ', COLS);
 
-    // 画面全体を背景色でクリア
+    // Clear the screen with the background color.
     vbe_clear(BG_COLOR);
 
-    // text_buf の内容を VRAM に描画し直す
+    // Redraw the contents of text_buf in VRAM.
     for (int y = 0; y < ROWS; y++) {
         for (int x = 0; x < COLS; x++) {
             draw_char(x * CHAR_W, y * CHAR_H, text_buf[y][x], FG_COLOR);
@@ -90,7 +90,7 @@ static void scroll(void) {
 }
 
 /* ---------------------------------------------------------
- * カーソル描画 / 消去
+ * Draw or erase the cursor.
  * --------------------------------------------------------- */
 void cursor_clear(void) {
     draw_rect(cx * CHAR_W, cy * CHAR_H, 2, CHAR_H, BG_COLOR);
@@ -101,7 +101,7 @@ void cursor_draw(void) {
 }
 
 /* ---------------------------------------------------------
- * 1文字出力
+ * Print one character.
  * --------------------------------------------------------- */
 void kputc(char c) {
     cursor_clear();
@@ -131,7 +131,7 @@ void kputc(char c) {
 }
 
 /* ---------------------------------------------------------
- * 文字列出力
+ * Print a string.
  * --------------------------------------------------------- */
 void kputs(const char *s) {
     while (*s) {
@@ -140,7 +140,7 @@ void kputs(const char *s) {
 }
 
 /* ---------------------------------------------------------
- * 画面クリア
+ * Clear the screen.
  * --------------------------------------------------------- */
 void console_clear(void) {
     vbe_clear(BG_COLOR);
@@ -155,7 +155,7 @@ void console_clear(void) {
 
 
 void kprintf(const char* format, ...) {
-    // 可変数引数
+    // Variadic arguments
     char* arg_ptr = (char*)&format + sizeof(char*);
     const char* p = format;
     char buffer[32];
@@ -168,36 +168,36 @@ void kprintf(const char* format, ...) {
                     kputc('%');
                     break;
                     
-                case 'c':  // %c -> 文字
+                case 'c':  // %c -> character
                     kputc(*((char*)arg_ptr));
                     arg_ptr += sizeof(char);
                     break;
                     
-                case 's':  // %s -> 文字列
+                case 's':  // %s -> string
                     kputs(*((char**)arg_ptr));
                     arg_ptr += sizeof(char*);
                     break;
                     
-                case 'd':  // %d -> 符号付き整数
+                case 'd':  // %d -> signed integer
                 case 'i':
                     itoa(*((int*)arg_ptr), buffer);
                     kputs(buffer);
                     arg_ptr += sizeof(int);
                     break;
                     
-                case 'u':  // %u -> 符号無し整数
+                case 'u':  // %u -> unsigned integer
                     utoa(*((unsigned int*)arg_ptr), buffer, 10);
                     kputs(buffer);
                     arg_ptr += sizeof(unsigned int);
                     break;
                     
-                case 'x':  // %x -> 16進数
+                case 'x':  // %x -> hexadecimal integer
                     utoa(*((unsigned int*)arg_ptr), buffer, 16);
                     kputs(buffer);
                     arg_ptr += sizeof(unsigned int);
                     break;
                     
-                default:  // 未定義はそのまま出す
+                default:  // Print unrecognized specifiers literally.
                     kputc('%');
                     kputc(*p);
                     break;

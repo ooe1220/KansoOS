@@ -1,10 +1,10 @@
 20260117
 
-# 初めに
-FLFファイルの各セクションの意味を調べます。
-簡素OSでは最終的にフラットバイナリに変換しますが、コンパイル途中で一度ELFを介すので仕様を理解して置きます。
+# Introduction
+This experiment examines the purpose of each ELF section.
+KansoOS ultimately uses a flat binary, but the build produces an intermediate ELF file.
 
-# 検証コマンド
+# Commands used in the experiment
 
 ```
 gcc -m32 -ffreestanding -fno-pic -fno-pie -O0 -c test.c -o test.o
@@ -16,28 +16,28 @@ objdump -D -j .text test.o -M intel
 ```
 
 
-# 各セクションの用途
+# Purpose of each section
 
-.text : 機械語コードが置かれる
-.data : 初期値がある広域変数
-.bss : 初期値がない広域変数
-.rodata : 読み取り専用。書き換えを禁止する定数、文字列リテラル（`printf("Hello");`の"Hello"等）
+.text : Executable machine code
+.data : Initialized global variables
+.bss : Zero-initialized global variables with no data bytes stored in the file
+.rodata : Read-only constants and string literals such as "Hello" in `printf("Hello");`
 
-# ソース
+# Source code
 
 ```test.c
-/* .data セクション: 初期化済み広域変数 */
+/* .data section: initialized global variables */
 int initialized_var = 42;
 
-/* .bss セクション: 未初期化広域変数 */
+/* .bss section: uninitialized global variables */
 int uninitialized_var;
 
-/* const有セクション:rodata 無:dataセクション */
+/* With const: .rodata. Without const: .data. */
 const char message[] = "Hello, ELF!";
 
 void foo(char *s);
 
-/* .text セクション: 実行コード */
+/* .text section: executable code */
 void test_main() {
     initialized_var += 1;
     uninitialized_var = 100;
@@ -54,7 +54,7 @@ void foo(char *s) {
 }
 ```
 
-# 各セクションの値を確認
+# Inspecting section contents
 
 ```
 test@test-fujitsu:~/kaihatsu/ctoasm$ readelf -S test.o
@@ -63,7 +63,7 @@ objdump -s -j .rodata test.o
 objdump -D -j .text test.o -M intel
 There are 13 section headers, starting at offset 0x27c:
 
-节头：
+Section Headers:
   [Nr] Name              Type            Addr     Off    Size   ES Flg Lk Inf Al
   [ 0]                   NULL            00000000 000000 000000 00      0   0  0
   [ 1] .text             PROGBITS        00000000 000034 00004c 00  AX  0   0  1
@@ -84,17 +84,17 @@ Key to Flags:
   C (compressed), x (unknown), o (OS specific), E (exclude),
   D (mbind), p (processor specific)
 
-test.o：     文件格式 elf32-i386
+test.o:     file format elf32-i386
 
 Contents of section .data:
  0000 2a000000                             *...            
 
-test.o：     文件格式 elf32-i386
+test.o:     file format elf32-i386
 
 Contents of section .rodata:
  0000 48656c6c 6f2c2045 4c462100 41424300  Hello, ELF!.ABC.
 
-test.o：     文件格式 elf32-i386
+test.o:     file format elf32-i386
 
 
 Disassembly of section .text:
@@ -131,19 +131,19 @@ Disassembly of section .text:
 test@test-fujitsu:~/kaihatsu/ctoasm$ 
 ```
 
-`int initialized_var = 42;`は初期値のある広域変数、よって`.data`に配置されている
+`int initialized_var = 42;` is an initialized global, so it resides in `.data`.
 ```
 Contents of section .data:
  0000 2a000000                             *...   
 ```
 
-`const char message[] = "Hello, ELF!";`及び`foo("ABC");`の文字列は読み取り専用、よって`.rodata`に配置されている
+The array in `const char message[] = "Hello, ELF!";` and the string literal in `foo("ABC");` are read-only and reside in `.rodata`.
 ```
 Contents of section .rodata:
  0000 48656c6c 6f2c2045 4c462100 41424300  Hello, ELF!.ABC.
 ```
 
-実行可能なコードは`.text`に配置されている
+Executable code resides in `.text`.
 ```
 Disassembly of section .text:
 
@@ -152,29 +152,29 @@ Disassembly of section .text:
    1:	89 e5                	mov    ebp,esp
 ```
 
-BSSは確かめる術が無い。
+BSS has no file bytes to dump.
 
-以下の命令から`const`(読み取り専用)を外して、`.rodata`及び`.data`を確認する
+Remove the `const` qualifier and compare `.rodata` and `.data`.
 ```
 const char message[] = "Hello, ELF!";
 ```
 
-以下の様に書き換える
+Change the declaration as shown below.
 ```
 char message[] = "Hello, ELF!";
 ```
 
-すると`message[]`は読み取り専用ではなくなるので`.data`に移動した。
+The writable array `message[]` now resides in `.data`.
 ```
 test@test-fujitsu:~/kaihatsu/ctoasm$ objdump -s -j .data test.o
 objdump -s -j .rodata test.o
 
-test.o：     文件格式 elf32-i386
+test.o:     file format elf32-i386
 
 Contents of section .data:
  0000 2a000000 48656c6c 6f2c2045 4c462100  *...Hello, ELF!.
 
-test.o：     文件格式 elf32-i386
+test.o:     file format elf32-i386
 
 Contents of section .rodata:
  0000 41424300                             ABC.     

@@ -4,58 +4,58 @@
 #include "../lib/stdint.h"
 
 /*
- * ISO9660 ディレクトリレコードの「固定部」
- * ECMA-119 / ISO9660 準拠。
- * 固定長 33 バイトの直後に「ファイル識別子(id_len バイト)」が続く。
- * （そのさらに後ろに Rock Ridge 拡張フィールドが来ることがあるので、
- *   名前を取るときは id_len だけ読んで止めること）
+ * Fixed portion of an ISO 9660 directory record.
+ * Conforms to ECMA-119 / ISO 9660.
+ * The file identifier (id_len bytes) immediately follows the fixed 33-byte portion.
+ * Rock Ridge extension fields may follow the identifier.
+ *   Read only id_len bytes to retrieve the name.
  */
 typedef struct __attribute__((packed)) {
-    uint8_t  len;           /* このレコード全体のバイト数。0 なら終端 */
-    uint8_t  ext_attr_len;  /* 拡張属性のバイト数（普通 0） */
-    uint32_t lba_le;        /* extent 先頭 LBA（リトルエンディアン） */
-    uint32_t lba_be;        /* 同上（ビッグエンディアン版、読まなくて OK） */
-    uint32_t size_le;       /* データサイズ（リトル） */
-    uint32_t size_be;       /* 同上（ビッグ） */
-    uint8_t  date[7];       /* 年 月 日 時 分 秒 タイムゾーン */
-    uint8_t  flags;         /* bit0=1 → ディレクトリ */
-    uint8_t  unit_size;     /* インターリーブ用（普通 0） */
-    uint8_t  gap_size;      /* 同上 */
-    uint16_t vol_seq_le;    /* ボリューム列番号（リトル） */
-    uint16_t vol_seq_be;    /* 同上（ビッグ） */
-    uint8_t  id_len;        /* ★ファイル識別子のバイト数 */
+    uint8_t  len;           /* Total record length in bytes. Zero marks the end. */
+    uint8_t  ext_attr_len;  /* Extended attribute length (usually 0) */
+    uint32_t lba_le;        /* Extent start LBA (little-endian) */
+    uint32_t lba_be;        /* Extent start LBA (big-endian copy, unused here) */
+    uint32_t size_le;       /* Data size (little-endian) */
+    uint32_t size_be;       /* Data size (big-endian) */
+    uint8_t  date[7];       /* Year, month, day, hour, minute, second, and time zone */
+    uint8_t  flags;         /* bit0=1 indicates a directory. */
+    uint8_t  unit_size;     /* Interleave unit size (usually 0) */
+    uint8_t  gap_size;      /* Interleave gap size (usually 0) */
+    uint16_t vol_seq_le;    /* Volume sequence number (little-endian) */
+    uint16_t vol_seq_be;    /* Volume sequence number (big-endian) */
+    uint8_t  id_len;        /* File identifier length in bytes */
 } iso_dir_rec_t;
 
-/* 固定部のバイト数（33） */
+/* Fixed portion size (33 bytes) */
 #define ISO_DIR_REC_FIXED_SZ 33
 
 /* flags */
-#define ISO_FILE_DIR  0x01   /* ディレクトリ */
-#define ISO_FILE_SELF 0x02   /* （内部フラグとしては使わないが目印） */
+#define ISO_FILE_DIR  0x01   /* Directory */
+#define ISO_FILE_SELF 0x02   /* Marker, unused as an internal flag */
 
-/* セミコロンの扱い：そのまま表示する */
-/* #define ISO_STRIP_SEMICOLON 1 を定義すれば ";1" を消す */
+/* Keep the semicolon and version suffix when displaying names. */
+/* Define ISO_STRIP_SEMICOLON as 1 to remove ";1". */
 
 int iso9660_init(void);
 
-/* ---- 公開 API ---- */
+/* ---- Public API ---- */
 
 /*
- * 1 ブロック(2048バイト)を読む関数の型。
- * I/O 層(g_fs_blk など)を知らなくていいように、外から注入する。
- * 戻り値 0 = 成功、buf に 2048 バイトを書くこと。
+ * Callback type for reading one 2048-byte block.
+ * Supply this callback externally to keep the filesystem independent of the I/O layer, such as g_fs_blk.
+ * Return 0 on success and write 2048 bytes to buf.
  */
 typedef int (*iso_blk_read_fn)(uint32_t lba, void *buf);
 
 /*
- * buf/bufsz のディレクトリレコード列を走査して「名前だけ」表示する。
- * I/O は一切しない（テスト・スタブでも動く）。
+ * Scan the directory records in buf, bounded by bufsz, and print only names.
+ * Performs no storage I/O, so tests and stubs can call it.
  */
 void iso9660_list_names_only(const void *buf, int bufsz);
 
 /*
- * PVD(論理ブロック 16) を読んでルートを解決し、
- * ルートの中身を iso9660_list_names_only で表示する。
+ * Read the PVD at logical block 16 to locate the root directory.
+ * Display its contents with iso9660_list_names_only.
  */
 void iso9660_list_root(void);
 

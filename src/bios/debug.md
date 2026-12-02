@@ -1,8 +1,8 @@
-BIOS開発ではprintf()やint10hが使用出来ない為、以下の方法でデバッグを行います。
+During BIOS development, use the methods below to debug when printf() and INT 10h are unavailable.
 
 # -serial stdio
 
-## 到達確認
+## Checking whether execution reached an instruction
 ```
    mov dx, 0x3F8
    mov al, '-'
@@ -11,21 +11,21 @@ BIOS開発ではprintf()やint10hが使用出来ない為、以下の方法で�
 
 # -monitor stdio
 
-## レジスタ値確認可能
-`hlt`で止めて、`(qemu)info registers`実行
+## Inspecting registers
+Stop with `hlt` and run `(qemu)info registers`.
 
-`xp /512bx 0x7c00` メモリ上に読み込まれているか確認
+Use `xp /512bx 0x7c00` to check whether the data was loaded into memory.
 
 xp /512bx 0x8000
 xp /3000bx 0x8000
 
-## QEMU字体
+## QEMU font
 
-字体ひゃQEMUソースコード中のものを拝借しています。
+The font comes from the QEMU source code.
 `qemu-11.1.0/roms/openbios/libopenbios/font_8x16.c`
 `/qemu-11.1.0/roms/openbios/include/libopenbiosc/fontdata.h`
 
-以下を実行して字体バイナリを生成しておく
+Run the following command to generate the font binary.
 ```bash
 gcc -c bios/font_8x16.c -o bios/font_8x16.o
 objcopy -O binary bios/font_8x16.o bios/font_8x16.bin

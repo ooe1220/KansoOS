@@ -8,7 +8,7 @@
 extern void irq1(void);
 
 /* ------------------------------
- * keymap[キー番号]=対応するASCLIIコード
+ * keymap[scan code] = corresponding ASCII code
  * ------------------------------ */
 static const char keymap[128] = {
     0,  27,'1','2','3','4','5','6','7','8','9','0','-','=',
@@ -19,7 +19,7 @@ static const char keymap[128] = {
 };
 
 /* ------------------------------
- * 入力バッファ
+ * Input buffer
  * ------------------------------ */
 #define KBD_BUF_SIZE 128
 
@@ -27,30 +27,30 @@ static const char keymap[128] = {
 //buf: [ _ _ _ _ _ _ _ _ ]
 //      ↑       ↑
 //      tail    head
-static char buf[KBD_BUF_SIZE]; // キー入力をためておく配列
-static volatile int head = 0;  // バッファに文字を書き込む位置
-static volatile int tail = 0;  // バッファから文字を読む位置
+static char buf[KBD_BUF_SIZE]; // Array that holds pending keyboard input.
+static volatile int head = 0;  // Write position in the buffer.
+static volatile int tail = 0;  // Read position in the buffer.
 
 static void buf_push(char c) {
-    int next = (head + 1) % KBD_BUF_SIZE; // バッファは円形なので、最後まで行くと0に戻る % KBD_BUF_SIZE
-    if (next != tail) {   // 満杯でなければ
+    int next = (head + 1) % KBD_BUF_SIZE; // Wrap to 0 at the end of the circular buffer using % KBD_BUF_SIZE.
+    if (next != tail) {   // If the buffer is not full
         buf[head] = c;
         head = next;
     }
 }
 
 /*
- バッファに文字があれば 1（真）
- バッファが空なら 0（偽）
- キーボードから取り出せる文字があるか？
+ Return 1 (true) if the buffer contains a character.
+ Return 0 (false) if the buffer is empty.
+ Is a character available from the keyboard?
 */
 int keyboard_available(void) {
     return head != tail;
 }
 
 char keyboard_getchar(void) {
-    while (!keyboard_available()) // 他のIRQが来ても又HLTさせる
-        asm volatile("sti; hlt"); // 本来STIは不要だが、ユーザ側から呼ぶと固まってしまう為暫時置く
+    while (!keyboard_available()) // Halt again if a different IRQ wakes the CPU.
+        asm volatile("sti; hlt"); // STI is normally unnecessary. Keep it for now because calls from user programs otherwise hang.
     char c = buf[tail];
     tail = (tail + 1) % KBD_BUF_SIZE;
     return c;
@@ -64,12 +64,12 @@ char keyboard_try_getchar(void) {
 }
 
 /* ------------------------------
- * IRQ1 Cハンドラ
+ * IRQ1 handler in C
  * ------------------------------ */
 void keyboard_handler(void) {
 
     uint8_t sc = inb(0x60);
-    /* 離した場合は無視 */
+    /* Ignore key releases. */
     if (sc & 0x80) {
         pic_send_eoi(1);
         return;
@@ -84,10 +84,10 @@ void keyboard_handler(void) {
 }
 
 /* ------------------------------
- * IRQ1 Cハンドラ呼び出し
+ * Invoke the IRQ1 C handler.
  * ------------------------------ */
 __attribute__((naked))
-void irq1(void) {             // 例:popa が無いとmov ax, 3 とadd ax, 2の間にIRQ1が発生した時答えが5にならないかもしれない
+void irq1(void) {             // Without popa, an IRQ1 between mov ax, 3 and add ax, 2 might leave a result other than 5.
     __asm__ volatile (
         "pusha\n"
         "call keyboard_handler\n"
@@ -98,11 +98,11 @@ void irq1(void) {             // 例:popa が無いとmov ax, 3 とadd ax, 2の�
 
 
 /* ------------------------------
- * 初期化
+ * Initialization
  * ------------------------------ */
 void keyboard_init(void) {
 
-    // 8042 入力バッファ空くまで捨てる 捨てないと実機で立ち上げた瞬間大量の文字が入力されてしまう
+    // Flush pending 8042 data to avoid spurious keystrokes at startup on physical hardware.
     while (inb(0x64) & 1) {
         inb(0x60);
     }

@@ -1,11 +1,11 @@
 
-# QEMU実行
+# Run QEMU
 
 fat16
 ```
 qemu-system-i386 -hda build/fat16.img  -monitor stdio
 
-# OS拡張に伴い微調整が必要
+# Adjust these values as the OS grows
 qemu-system-i386   -bios build/KansoFW​.bin   -drive file=build/fat16.img,format=raw,if=ide,index=0   -serial stdio   -machine isapc   -vga std
 ```
 
@@ -20,10 +20,10 @@ qemu-system-i386 -m 64M   -machine isapc  -cpu qemu32,+pse  -bios build/KansoFW�
  xp /64xb 0x7c00 
 
 
-# 円盤書き込み
+# Write the optical disc
 
-cdboo.bin`から`kernel.bin`のLBAを決め打ちしている
-突然起動ができなくなったらISOのLBA確認
+The CD bootloader hard-codes the LBA of `kernel.bin`.
+If the ISO suddenly stops booting, check that LBA.
 
 # DVD
 
@@ -42,25 +42,25 @@ sudo growisofs -dvd-compat -Z /dev/sr0=build/os.iso
   sudo wodim -v -sao speed=4 dev=/dev/sr0 build/os.iso
 ```
 
-# USB起動
-※USBドライバが無い為、カーネル側からファイルを開けない
+# Boot from USB
+The kernel cannot open files on USB because it has no USB driver.
 
-実機がUSB起動に対応していない場合はPLOP BOOT MANAGERを使用
+Use PLOP BOOT MANAGER if the physical machine cannot boot from USB.
 https://www.plop.at/en/bootmanager/download.html
 
 ```bash
-lsblk # sdXを調べる
+lsblk # Identify sdX.
 
 sudo dd if=build/fat16.img of=/dev/sdb bs=1M count=16 conv=notrunc status=progress
 
-# USBに書き込めているか確認
+# Verify that the image was written to the USB device.
 sudo qemu-system-x86_64 \
   -drive file=/dev/sdb,format=raw \
   -m 2048 \
   -enable-kvm
 ```
 
-# 直前のコミットの状態にファイルを戻す
+# Restore a file to its state in the previous commit.
 ```
 git restore .
 ```

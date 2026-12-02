@@ -22,7 +22,7 @@ int10h_handler:
 
 .mode_set:
     cmp al, 0x13
-    je  .mode13 ; それ以外は全部 Mode 3 扱い
+    je  .mode13 ; Treat all other values as Mode 3.
     
     call vga_mode3_init
     jmp .done
@@ -38,13 +38,13 @@ int10h_handler:
     call tty
     jmp .done    
 
-.vbe_00: ; 本来は構造体を返すがOS側で使用していないため省略    
+.vbe_00: ; Omit the standard return structure because the OS does not use it.
     pop es
     popa
     mov ax, 0x004F
     iret
 
-.vbe_01: ; 構造体の内OSで使う値のみ設定
+.vbe_01: ; Set only the structure fields the OS uses.
     ; +0x12 x_res
     mov word [es:di + 0x12], 800
     ; +0x14 y_res
@@ -59,7 +59,7 @@ int10h_handler:
     mov ax, 0x004F
     iret  
     
-.vbe_02: ; BXに関わらず、OSで使用する800*600*16を固定で設定する
+.vbe_02: ; Always select the OS's 800*600*16 mode, regardless of BX.
     call vbe_800_600_16_init
     pop es
     popa

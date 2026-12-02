@@ -1,5 +1,5 @@
-#include "atapi.h"         /* ドライバの世界 */
-#include "block.h"         /* ブロックの世界 ← このファイルだけがまたぐ */
+#include "atapi.h"         /* ATAPI driver interface */
+#include "block.h"         /* Block device interface. This file bridges the two layers. */
 #include "../lib/stddef.h"
 #include "../lib/stdint.h"
 #include "x86/console.h"
@@ -7,16 +7,16 @@
 /*=============================================================
  * atapi_block_read
  *-------------------------------------------------------------
- * 役割 : ATAPI を「ブロックデバイス」に見せる。
- *        ATAPI ドライバ自身はブロックの存在を知らない。
+ * Expose ATAPI as a block device.
+ *        The ATAPI driver is independent of the block device layer.
  *
- * 引数 :
- *   dev   : 未使用
- *   lba   : 論理ブロック番号（1 ブロック ＝ 2048 バイト）
- *   count : ブロック数
- *   buf   : 読み込み先（2048 × count バイト）
+ * Parameters:
+ *     dev   : Unused.
+ *     lba   : Logical block address (one block is 2048 bytes).
+ *     count : Number of blocks.
+ *     buf   : Destination buffer (2048 × count bytes).
  *
- * 戻り値 : 0 成功 / -1 失敗
+ * Returns 0 on success and -1 on failure.
  *=============================================================*/
 static int atapi_block_read(void *dev, uint32_t lba, uint32_t count, void *buf)
 {
@@ -35,12 +35,12 @@ static int atapi_block_read(void *dev, uint32_t lba, uint32_t count, void *buf)
 /*=============================================================
  * atapi_blkdev
  *-------------------------------------------------------------
- * 役割 : 「ATAPI はこう使えばブロックに見える」という適応層。
- *        ata_blkdev と並んで fs_mount から選ばれる。
+ * Adapter that exposes ATAPI through the block device interface.
+ *        fs_mount selects this descriptor or ata_blkdev.
  *
  *   .read        : atapi_block_read
- *   .dev         : NULL（単一ドライブ固定）
- *   .block_size  : 2048 ← ATA の 512 と混ぜない命の値
+ *     .dev         : NULL (fixed to a single drive).
+ *     .block_size  : 2048 bytes. Keep this distinct from ATA's 512-byte blocks.
  *=============================================================*/
 block_dev_t atapi_blkdev = {
     .read       = atapi_block_read,

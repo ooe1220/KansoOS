@@ -8,14 +8,14 @@
 int ata_read_chs(uint32_t lba, uint8_t sector_cnt, void* buffer);
 
 /*
- * ATA PIO (LBA28) でディスクを読み込む
+ * Read from disk using ATA PIO with LBA28.
  *
- * @param lba         開始LBA（0〜0x0FFFFFFF）
- * @param sector_cnt  読み込むセクタ数（1〜255）
- * @param buffer      読み込み先メモリアドレス
+ * @param lba         Starting LBA (0–0x0FFFFFFF)
+ * @param sector_cnt  Number of sectors to read (1–255)
+ * @param buffer      Destination buffer address
  *
- * @return 0  成功
- *        -1  エラー
+ * @return 0 on success
+ *               -1 on error
  */
 int ata_read_lba28(uint32_t lba, uint8_t sector_cnt, void* buffer);
 

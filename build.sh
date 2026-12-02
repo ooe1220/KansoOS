@@ -1,8 +1,8 @@
 #!/bin/bash
-mkdir -p build # githubにbuildフォルダをあげていない為ここで追加。
+mkdir -p build # Create the build directory because it is excluded from the GitHub repository.
 clear
 
-# 逆アセンブル結果格納用フォルダ生成
+# Create directories for disassembly output.
 while IFS= read -r d; do
   mkdir -p "build/disasm/${d#src/}"
 done < <(find src -type d)
@@ -11,28 +11,28 @@ while IFS= read -r d; do
   mkdir -p "build/disasm/user/${d#user/}"
 done < <(find user -type d)
 
-# 起動ペンギン画像をHファイルへ変換
+# Convert the boot penguin image to a C header.
 xxd -i src/kernel/penguin.bmp > src/kernel/penguin_bmp.h
 
-# 自作BIOSのビルド
+# Build the custom BIOS.
 nasm -f bin src/bios/main.asm -o build/KansoFW​.bin
 
-# 自作POSTのビルド
+# Build the custom POST.
 nasm -f bin src/boot/stage2/stage2_main.asm -o build/stage2.bin
 
-#  C をオブジェクトファイルに
-# -m32 : 32ビットの機械語を生成
-# -ffreestanding : OS標準ライブラリを使わない。開始点がmain()でなくても良くなる
-# -c : コンパイルのみ、リンクはしない　これがないと gcc は最終的な実行ファイル（.exe や a.out）を作ろうとする
-# -machine isapcを使う場合、新しい機械語が生成される場合は-march=i486を指定する　Commit e4b87aa参照
+# Compile C sources to object files.
+# -m32: Generate 32-bit machine code.
+# -ffreestanding: Assume a freestanding environment where the entry point need not be main().
+# -c: Compile without linking. Without this flag, GCC tries to produce an executable (.exe or a.out).
+# For -machine isapc, use -march=i486 if GCC emits newer instructions. See commit e4b87aa.
 
-# !!!!!!!!!!!!!!!!!!!O2にするとQEMUでUSBからの起動に失敗する。どれが原因かわからない為段階的にO2へ変えていく
+# WARNING: With -O2, QEMU fails to boot from USB. Enable -O2 for each file gradually because the cause is unknown.
 
 CC="gcc -m32 -ffreestanding -I./src -march=i486"
 CF="$CC -fno-pic -fno-pie -fno-asynchronous-unwind-tables"
 ASM="$CF -fno-plt -masm=intel -fverbose-asm -S"
 
-$CF   -O0 -c src/kernel/kernel_entry.S -o build/kernel_entry.o #  カーネル先頭
+$CF   -O0 -c src/kernel/kernel_entry.S -o build/kernel_entry.o # Kernel entry point
 
 $CF   -O2 -c src/kernel/kernel.c -o build/kernel.o
 $ASM  -O2 src/kernel/kernel.c -o build/disasm/kernel/kernel.asm
@@ -143,7 +143,7 @@ $CF   -O0 -c src/lib/itoa.c -o build/itoa.o
 $ASM  -O0 src/lib/itoa.c -o build/disasm/lib/itoa_O0.asm
 $ASM  -O2 src/lib/itoa.c -o build/disasm/lib/itoa_O2.asm
 
-$CF   -O0 -c src/lib/bmp.c -o build/bmp.o   # isapcのcmovs対策必須
+$CF   -O0 -c src/lib/bmp.c -o build/bmp.o   # Work around cmovs on isapc.
 $ASM  -O0 src/lib/bmp.c -o build/disasm/lib/bmp_O0.asm
 $ASM  -O2 src/lib/bmp.c -o build/disasm/lib/bmp_O2.asm
 
@@ -151,7 +151,7 @@ $CF   -O0 -c src/debug/serial.c -o build/serial.o
 $ASM  -O0 src/debug/serial.c -o build/disasm/debug/serial_O0.asm
 $ASM  -O2 src/debug/serial.c -o build/disasm/debug/serial_O2.asm
 
-$CF   -O0 -c src/debug/debug_print.c -o build/debug_print.o   # -O2厳禁
+$CF   -O0 -c src/debug/debug_print.c -o build/debug_print.o   # Do not use -O2.
 $ASM  -O0 src/debug/debug_print.c -o build/disasm/debug/debug_print.asm
 
 $CF   -O0 -c src/debug/detect.c -o build/detect.o
@@ -166,14 +166,14 @@ $CF   -O0 -c src/drivers/atapi_block.c -o build/atapi_block.o
 $ASM  -O0 src/drivers/ata_block.c -o build/disasm/drivers/atapi_block_O0.asm
 $ASM  -O2 src/drivers/ata_block.c -o build/disasm/drivers/atapi_block_O2.asm
 
-# フラグの並びが違う単発はそのまま
+# Keep standalone commands with different flag ordering as written.
 gcc -m32 -ffreestanding -I./src -c src/x86/font_8x16.c -o build/font_8x16.o
 gcc -m32 -ffreestanding -fno-pic -fno-pie -c src/x86/syscall_entry.S -o build/syscall_entry.o
 
 gcc -m32 -ffreestanding -I./src -c src/x86/font_8x16.c -o build/font_8x16.o
 gcc -m32 -ffreestanding -fno-pic -fno-pie -c src/x86/syscall_entry.S -o build/syscall_entry.o
 
-# 4. リンカで ELF 作成
+# 4. Link the ELF executable.
 ld -m elf_i386 -T src/linker.ld -o build/kernel.elf \
   build/kernel_entry.o \
   build/kernel.o \
@@ -213,32 +213,32 @@ ld -m elf_i386 -T src/linker.ld -o build/kernel.elf \
   build/debug_print.o \
   build/detect.o
 
-# 全体的に逆アセンブル
+# Disassemble the entire kernel.
 mkdir -p build/disasm/
 #objdump -d -M intel -S build/kernel.elf | c++filt > build/disasm/disasm_kernel.txt
 objdump -D -M intel -S build/kernel.elf | c++filt > build/disasm/disasm_kernel.txt  
 
 readelf -S build/kernel.elf > build/disasm/section.txt
 
-# 5. kernel.elf(ELF) → kernel.bin(バイナリ)
+# 5. Convert kernel.elf (ELF) to kernel.bin (raw binary).
 objcopy -O binary build/kernel.elf build/kernel.bin
 
-# kernel.binを64KBまでへ0埋め
+# Zero-pad kernel.bin to 64 KB.
 current=$(stat -c%s build/kernel.bin)
 dd if=/dev/zero bs=1 count=$((65536 - current)) >> build/kernel.bin
 
 #######################
 
-# リトルエンディアンで dd
+# Write in little-endian byte order with dd.
 sum=$(od -An -v -tu1 build/kernel.bin | awk '{for(i=1;i<=NF;i++)s=(s+$i)%4294967296} END{printf "%08x",s}')
 
 printf "\x${sum:6:2}\x${sum:4:2}\x${sum:2:2}\x${sum:0:2}" | dd of=build/stage2.bin bs=1 seek=6 count=4 conv=notrunc
 
-# 4) 確認
+# 4) Verify the result.
 xxd -s 6 -l 4 build/stage2.bin
 #######################
 
-# 6. ユーザー空間
+# 6. User space
 gcc -ffreestanding -nostdlib -fno-pic -fno-pie -m32 -c user/start.S -o build/start.o
 
 ## test2.c
@@ -274,7 +274,7 @@ objcopy -O binary build/getchar.elf build/getchar.bin
 ## test.txt
 cp user/test.txt build/test.txt
 
-# ---FAT16イメージ生成----------------------------------------------------------------
+# --- Generate the FAT16 image ---------------------------------------------------------
 nasm -f bin src/boot/vbr.asm -o build/vbr.bin
 
 dd if=/dev/zero of=build/fat16.img bs=1M count=16
@@ -303,7 +303,7 @@ mmd x:SUB
 # qemu-system-i386 -hda build/fat16.img  -monitor stdio
 # qemu-system-i386   -bios build/mybios.bin   -drive file=build/fat16.img,format=raw,if=ide,index=0   -serial stdio   -machine isapc   -vga std
 
-# ---CD起動用のISO生成----------------------------------------------------------------
+# --- Generate the bootable CD ISO ----------------------------------------------------
 
 nasm -f bin src/boot/cdboot.asm -o build/cdboot.bin
 
@@ -327,7 +327,7 @@ cp build/test.txt  build/iso_root/
 # qemu-system-i386 -m 64M  -enable-kvm -cpu qemu32,+pse -device ide-cd,bus=ide.0,unit=0 -cdrom build/os.iso -boot d -serial stdio
 # -serial stdio
 
-# kernel.cのLBAを探す ファイル増えたら変わる　今後はブートローダ内で探すように改良予定
+# Find the LBA of kernel.c. It changes when files are added. The bootloader will eventually look it up itself.
 # isoinfo -l -i build/os.iso | grep KERNEL
 # isoinfo -l -i build/os.iso | grep STAGE2
 # dd if=build/os.iso bs=2048 skip=37 count=32 | cmp - build/kernel.bin && echo OK

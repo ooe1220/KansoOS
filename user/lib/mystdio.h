@@ -2,7 +2,7 @@
 #include "os.h"
 
 // -----------------
-// itoa (整数→文字列)
+// itoa converts an integer to a string.
 // -----------------
 static void itoa(int value, char *buffer) {
     char temp[12];
@@ -29,7 +29,7 @@ static void itoa(int value, char *buffer) {
 }
 
 // -----------------
-// printf_d (%d 1個だけ)
+// printf_d (one %d conversion)
 // -----------------
 static void printf_d(const char *fmt, int val) {
     char buffer[128];
@@ -56,7 +56,7 @@ static void printf_d(const char *fmt, int val) {
 
 
 // -----------------
-// itoa_hex (16進数→文字列)
+// itoa_hex converts a hexadecimal value to a string.
 // -----------------
 static void itoa_hex(unsigned int value, char *buffer) {
     const char hex[] = "0123456789ABCDEF";
@@ -72,7 +72,7 @@ static void itoa_hex(unsigned int value, char *buffer) {
 
 
 // -----------------
-// printf_x (%x 1個だけ)
+// printf_x (one %x conversion)
 // -----------------
 static void printf_x(const char *fmt, unsigned int val) {
     char buffer[128];

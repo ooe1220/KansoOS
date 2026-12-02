@@ -1,15 +1,15 @@
-// 今は静的リンク
+// Statically linked for now.
 #pragma once
 #include "../../src/lib/stdint.h"
-#include "../../src/x86/syscall_num.h" // 後から-I使う
+#include "../../src/x86/syscall_num.h" // Use -I later.
 
 static inline void write(const char *str) {
-    // 現在は画面表示専用、ディスク書き込み実装時にfdを足す
+    // Currently writes to the screen. Add an FD when disk writes are implemented.
     asm volatile(
         "mov %[num], %%eax\n"
         "int $0x80\n"
         :
-        : [num] "i"(SYS_WRITE), "b"(str)   // ★ EBX 固定はそのまま
+        : [num] "i"(SYS_WRITE), "b"(str)   // Keep the argument in EBX.
         : "eax", "memory"
     );
 }
@@ -19,7 +19,7 @@ static inline int read_sector(uint32_t lba, void* buffer) {
     asm volatile(
         "mov %[num], %%eax\n" 
         "int $0x80\n"
-        : "=a"(ret)            // EAX に返り値を入れる
+        : "=a"(ret)            // Read the return value from EAX.
         : [num] "i"(SYS_READ_SECT), "b"(lba), "c"(buffer)
     );
     return ret;
@@ -28,7 +28,7 @@ static inline int read_sector(uint32_t lba, void* buffer) {
 /* =======================
    open
    EBX = filename
-   返り値 = fd
+   Return value = file descriptor
    ======================= */
 static inline int open(const char* filename) {
     int ret;
@@ -46,7 +46,7 @@ static inline int open(const char* filename) {
    EBX = fd
    ECX = buf
    EDX = size
-   返り値 = 読み込んだ大きさ
+   Return value = number of bytes read
    ======================= */
 static inline int read(int fd, void* buf, int size) {
     int ret;
@@ -63,7 +63,7 @@ static inline int read(int fd, void* buf, int size) {
 /* =======================
    close
    EBX = fd
-   返り値 = 成功0 / 失敗-1
+   Return value = 0 on success or -1 on failure
    ======================= */
 static inline int close(int fd) {
     int ret;
@@ -78,7 +78,7 @@ static inline int close(int fd) {
 
 /* =======================
    getchar
-   返り値 = 読み取った文字（ASCII）
+   Return value = character read (ASCII)
    ======================= */
 static inline int getchar(void) {
     int ret;
@@ -109,6 +109,6 @@ static inline void free(void* ptr) {
         "int $0x80\n"
         :
         : [num] "i"(SYS_UFREE), "b"(ptr)
-        : "eax"          // EAX を壊すからそのまま書いておく
+        : "eax"          // Declare EAX as clobbered.
     );
 }

@@ -7,7 +7,7 @@ nop
 times 59 db 0
 
 start:
-    ; CS:IP=0x07C0:0x0000とするBIOS対策、0x0000:0x7C00統一
+    ; Normalize CS:IP to 0x0000:0x7C00 for BIOSes that enter at 0x07C0:0x0000.
 
     jmp 0x0000:real_start
 real_start:
@@ -20,16 +20,16 @@ real_start:
     push dx
     mov si, msg_loaded
     call print_string
-    pop dx    ; ドライブ番号
+    pop dx    ; Drive number
 
-    ; --- 拡張INT13h対応確認 ---
+    ; --- Check for INT 13h extensions ---
     mov ah, 0x41
     mov bx, 0x55AA
     int 0x13
-    jc  .no_ext             ; CF=1 なら非対応
+    jc  .no_ext             ; CF=1 means extensions are unavailable.
     cmp bx, 0xAA55
     jne .no_ext
-    test cx, 1              ; bit0: Packet Read/Write対応
+    test cx, 1              ; Bit 0 indicates packet read/write support.
     jz  .no_ext
     jmp .ext_ok
 
@@ -41,8 +41,8 @@ real_start:
 
     ; mshowfat -i build/fat16.img '::POST.BIN'
     ; mshowfat -i build/fat16.img '::KERNEL.BIN'
-    mov  ah, 0x42      ; LBA拡張
-    mov  si, dap_post       ; DAP へのポインタ
+    mov  ah, 0x42      ; Extended LBA read
+    mov  si, dap_post       ; Pointer to the DAP
     int  0x13
     jc   load_error
 
@@ -51,19 +51,19 @@ real_start:
     int  0x13
     jc   load_error
 
-    ; POSTへ飛ぶ
+    ; Jump to the POST code.
     ;jmp  0x0000:0x8000
     jmp  0x0800:0x0000
 
 ; === DAP (Disk Address Packet) ===
 dap_kernel:
-    db 0x10            ; DAP 大きさ(16バイト)
-    db 0x00            ; 予約
-    dw 128             ; 読み込みセクタ数
-    dw 0x0000       ; オフセット
-    dw 0x1800       ; セグメント
-    dd 200             ; LBA 下位32bit FAT16初期化直後にmcopyでkernel.binを複製するとデータ領域最初のLBA72へ置かれる（今後BPBから計算するように変更予定）
-    dd 0               ; LBA 上位32bit (通常0)
+    db 0x10            ; DAP size (16 bytes)
+    db 0x00            ; Reserved
+    dw 128             ; Number of sectors to read
+    dw 0x0000       ; Offset
+    dw 0x1800       ; Segment
+    dd 200             ; Low 32 bits of the LBA. Using mcopy to copy kernel.bin just after FAT16 initialization puts it at LBA 72, the start of the data area. A future version will derive this from the BPB.
+    dd 0               ; High 32 bits of the LBA (normally 0)
 
 dap_post:
     db 0x10
@@ -84,7 +84,7 @@ print_string:
 .done:
     ret
     
-; カーネル読み込み失敗
+; Failed to load the kernel.
 load_error:
     mov si, error_msg
     call print_string
@@ -97,11 +97,11 @@ msg_loaded db "[VBR] Execution started at 0x0000:0x7C00", 0x0D, 0x0A, 0
 msg_noext db "INT 13h extensions (AH=42h) not supported", 0x0D, 0x0A, 0
 error_msg db "Failed to load KERNEL.BIN / POST.BIN", 0x0D, 0x0A, 0
 
-; 何からOSを起動したかを記憶(ファイルシステムの初期マウントに使用)
-times 0x1FD-($-$$) db 0   ; 0x1FD (509) まで0埋め
+; Record the boot device for the initial filesystem mount.
+times 0x1FD-($-$$) db 0   ; Zero-pad to 0x1FD (509).
 rootdev_sig db 'H' ; HDD
 
-; 残りの領域を512バイトまで埋める
+; Pad the rest of the sector to 512 bytes.
 times 510-($-$$) db 0
 dw 0xAA55
 

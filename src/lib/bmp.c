@@ -2,17 +2,17 @@
 #include "./x86/vbe.h"
 
 /* ---------------------------------------------------------
- * RGB888 (BGR順バイト列) → RGB565
+ * Convert RGB888 (BGR byte order) to RGB565.
  * r/g/b : 0x00 - 0xFF
  * --------------------------------------------------------- */
 static inline uint16_t rgb888_to_rgb565(uint8_t b, uint8_t g, uint8_t r) {
     return
-        ((r & 0xF8) << 8) |   // R: 8bit → 上位5bit
-        ((g & 0xFC) << 3) |   // G: 8bit → 中間6bit
-        ((b & 0xF8) >> 3);    // B: 8bit → 下位5bit
+        ((r & 0xF8) << 8) |   // R: Reduce eight bits to the upper five bits.
+        ((g & 0xFC) << 3) |   // G: Reduce eight bits to the middle six bits.
+        ((b & 0xF8) >> 3);    // B: Reduce eight bits to the lower five bits.
 }
 
-/* 共通: BMP ヘッダ解析 */
+/* Shared BMP header parser */
 static int parse_bmp_header(const uint8_t *bmp_data,
                             const uint8_t **out_pixels,
                             int *out_w, int *out_h, int *out_row_bytes)
@@ -23,7 +23,7 @@ static int parse_bmp_header(const uint8_t *bmp_data,
     int32_t  h   = *(int32_t  *)(bmp_data + 0x16);
     uint16_t bpp = *(uint16_t *)(bmp_data + 0x1C);
     
-    if (bpp != 24) return -1; // 24bpp のみ
+    if (bpp != 24) return -1; // Only 24 bpp is supported.
 
     int topdown = (h < 0);
     *out_w = w;
@@ -34,7 +34,7 @@ static int parse_bmp_header(const uint8_t *bmp_data,
 }
 
 /* ---------------------------------------------------------
- * BMP を (dest_x, dest_y) に 1:1 描画（16bpp）
+ * Draw a BMP at (dest_x, dest_y) at 1:1 scale (16 bpp).
  * --------------------------------------------------------- */
 void draw_bmp(int dest_x, int dest_y, const uint8_t *bmp_data) {
     if (!bmp_data || !vbe) return;
@@ -67,7 +67,7 @@ void draw_bmp(int dest_x, int dest_y, const uint8_t *bmp_data) {
 }
 
 /* ---------------------------------------------------------
- * BMP を (dest_x, dest_y) に scale 倍して描画（16bpp）
+ * Draw a BMP at (dest_x, dest_y) with the given scale factor (16 bpp).
  * --------------------------------------------------------- */
 void draw_bmp_scaled(int dest_x, int dest_y, const uint8_t *bmp_data, int scale) {
     if (!bmp_data || !vbe) return;
@@ -106,7 +106,7 @@ void draw_bmp_scaled(int dest_x, int dest_y, const uint8_t *bmp_data, int scale)
 }
 
 /* ---------------------------------------------------------
- * 起動画像表示
+ * Display the boot image.
  * --------------------------------------------------------- */
 void show_boot_logo(void) {
     if (!vbe) return;

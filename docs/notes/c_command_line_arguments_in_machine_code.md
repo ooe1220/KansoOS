@@ -1,7 +1,7 @@
 20260124
-# main関数に渡す引数の使い方おさらい
+# Review of main's arguments
 
-argcには引数の個数(argv[0]を含む為、実際の個数＋1)、argv[]には引数が入る。
+argc counts the entries in argv, including argv[0], so it is one greater than the number of arguments supplied on the command line. argv[] holds the argument strings.
 
 ```test.c
 #include <stdio.h>
@@ -30,14 +30,14 @@ argv[2] = "bbb"
 argv[3] = "123"
 ```
 
-# 逆アセンブリ
+# Disassembly
 
-機械語を簡潔にする為、標準ライブラリは消します。
+Omit the standard library to simplify the machine code.
 
 ```test.c
 int main(int argc, char **argv)
 {
-    volatile char *sink; // argv[i]の参照を機械語で確認する為にこの変数へ格納する。未使用。
+    volatile char *sink; // Store the value here so the access to argv[i] is visible in the machine code. The result is unused.
 
     for (int i = 0; i < argc; i++) {
         char *p = argv[i];
@@ -54,10 +54,10 @@ int main(int argc, char **argv)
 
 ```
 test@test-fujitsu:~/kaihatsu/ctoasm$ gcc -m32 -ffreestanding -nostdlib -fno-pic -fno-pie -O0 -g test.c -o test
-/usr/bin/ld: 警告: 无法找到项目符号 _start; 缺省为 0000000000001000
+/usr/bin/ld: warning: cannot find entry symbol _start; defaulting to 0000000000001000
 test@test-fujitsu:~/kaihatsu/ctoasm$ objdump -d -M intel test
 
-test：     文件格式 elf32-i386
+test:     file format elf32-i386
 
 
 Disassembly of section .text:
@@ -93,35 +93,35 @@ test@test-fujitsu:~/kaihatsu/ctoasm$
 
 ```
 
-# 生成された機械語の解析
+# Analysis of the generated machine code
 
-ローカル変数用に16バイト(0x10)確保
+Reserve 16 bytes (0x10) for local variables.
 ```
     1000:	55                   	push   ebp
     1001:	89 e5                	mov    ebp,esp
     1003:	83 ec 10             	sub    esp,0x10
 ```
 
-ローカル変数`i`を0で初期化してforの条件判定処理へ跳ぶ
+Initialize the local variable `i` to zero and jump to the for loop condition.
 ```
     1006:	c7 45 fc 00 00 00 00 	mov    DWORD PTR [ebp-0x4],0x0 ; i=0
-    100d:	eb 2e                	jmp    103d <main+0x3d>        ; for条件へ
+    100d:	eb 2e                	jmp    103d <main+0x3d>        ; Jump to the for loop condition.
 ```
 
 p = argv[i];
-※32ビット環境ではポインタの大きさは4バイト(アドレスは32ビット幅、例えば64ビット環境ならi*8になる)。
+Pointers occupy four bytes on a 32-bit system. On a 64-bit system, the index expression would use i*8.
 ```
     100f:	8b 45 fc             	mov    eax,DWORD PTR [ebp-0x4]     ; eax = i
     1012:	8d 14 85 00 00 00 00 	lea    edx,[eax*4+0x0]             ; edx = i*4
     1019:	8b 45 0c             	mov    eax,DWORD PTR [ebp+0xc]     ; eax = argv
-    101c:	01 d0                	add    eax,edx                     ; eax = &argv[i] (argvの先頭＋i*4)
+    101c:	01 d0                	add    eax,edx                     ; eax = &argv[i] (base of argv plus i*4)
     101e:	8b 00                	mov    eax,DWORD PTR [eax]         ; eax = argv[i]
     1020:	89 45 f8             	mov    DWORD PTR [ebp-0x8],eax
 ```    
     
-while (*p != 0)へ跳ぶ
+Jump to the `while (*p != 0)` condition.
 ```
-    1023:	eb 0a                	jmp    102f <main+0x2f> ; while条件へ
+    1023:	eb 0a                	jmp    102f <main+0x2f> ; Jump to the while loop condition.
 ```
 
 sink = p;p++; 
@@ -131,7 +131,7 @@ sink = p;p++;
     102b:	83 45 f8 01          	add    DWORD PTR [ebp-0x8],0x1      ; p++
 ```
 
-条件判定  while (*p != 0)
+Condition test: while (*p != 0)
 ``` 
     102f:	8b 45 f8             	mov    eax,DWORD PTR [ebp-0x8]      ; eax = p
     1032:	0f b6 00             	movzx  eax,BYTE PTR [eax]           ; eax = *p
@@ -144,7 +144,7 @@ i++
     1039:	83 45 fc 01          	add    DWORD PTR [ebp-0x4],0x1
 ```
 
-条件判定  i < argc
+Condition test: i < argc
 ```
     103d:	8b 45 fc             	mov    eax,DWORD PTR [ebp-0x4]      ; eax = i
     1040:	3b 45 08             	cmp    eax,DWORD PTR [ebp+0x8]      ; i < argc
@@ -158,20 +158,20 @@ return 0;
     104b:	c3                   	ret    
 ```
 
-# スタック配置 
+# Stack layout
 
 ```
-高アドレス
+Higher addresses
 ────────────
 ebp+0x0c  argv
 ebp+0x08  argc
-ebp+0x04  戻りアドレス
-ebp+0x00  保存された ebp
+ebp+0x04  Return address
+ebp+0x00  Saved EBP
 ────────────
 ebp-0x04  i
 ebp-0x08  p
 ebp-0x0c  sink
 ────────────
-低アドレス
+Lower addresses
 ```
 

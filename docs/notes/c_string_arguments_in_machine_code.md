@@ -1,21 +1,21 @@
 20260117
-# 初めに
-C言語では文字列を関数に渡す処理が良く出てきますが、機械語では実際にどのようにして関数へ渡しているのか気になった為、検証することにしました。
+# Introduction
+This experiment examines the machine code that passes a C string to a function.
 
-フラットバイナリにしてしまうとセクション情報が消えて、逆アセンブルした際に全て機械語として変換されます。
-文字列が探しづらい為、ELFを使用します。
+A flat binary drops section information, so the disassembler interprets all bytes as machine code.
+This makes strings harder to locate, so the experiment uses ELF.
 
-# 検証に使用するコマンド
+# Commands used in the experiment
 
 ```bash
-# 最適化無効
+# Disable optimization.
 gcc -m32 -ffreestanding -fno-pic -fno-pie -O0 -c test.c -o test.o
 
-# 最適化有効
+# Enable optimization.
 gcc -m32 -ffreestanding -fno-pic -fno-pie -O2 -c test.c -o test.o
 
 
-# リンク（簡単に0x8000から開始）
+# Link at 0x8000 for simplicity.
 ld -m elf_i386 \
    -T linker.ld \
    -nostdlib \
@@ -28,10 +28,10 @@ objdump -s -j .rodata test.elf
 ```
 
 ```linker.ld
-ENTRY(foo) # 実行開始する関数
+ENTRY(foo) # Entry point
 
 SECTIONS {
-    /* 0x8000〜の領域に読み込む想定 */
+    /* The program is loaded at 0x8000. */
     . = 0x8000;
 
     .text : {
@@ -62,7 +62,7 @@ SECTIONS {
 
 # func("STRING")
 
-引数の中に文字列をそのまま書いた場合、どのように関数に渡されるのかを確認します。
+First, pass a string literal directly as an argument and inspect how the caller supplies it.
 
 ```
 void foo(char *s) {
@@ -76,9 +76,9 @@ void main(void) {
 }
 ```
 
-## 最適化無し(-O0)
+## Without optimization (-O0)
 
-アドレス`8028`から文字列が配置してあり、`call`で`foo()`を呼ぶ前に`push   0x8028`を実行してスタックに**文字列の先頭アドレス**を保存しています。
+The string begins at address `8028`. Before calling `foo()`, the caller executes `push   0x8028` to place the **address of the first character** on the stack.
 
 
 ```
@@ -86,7 +86,7 @@ test@test-fujitsu:~/kaihatsu/ctoasm$ objdump -d -Mintel test.elf
 objdump -s -j .data test.elf
 objdump -s -j .rodata test.elf
 
-test.elf：     文件格式 elf32-i386
+test.elf:     file format elf32-i386
 
 
 Disassembly of section .text:
@@ -113,28 +113,28 @@ Disassembly of section .text:
     8026:	c9                   	leave  
     8027:	c3                   	ret    
 
-test.elf：     文件格式 elf32-i386
+test.elf:     file format elf32-i386
 
 objdump: section '.data' mentioned in a -j option, but not found in any input file
 
-test.elf：     文件格式 elf32-i386
+test.elf:     file format elf32-i386
 
 Contents of section .rodata:
  8028 41424300                             ABC.            
 test@test-fujitsu:~/kaihatsu/ctoasm$ 
 ```
 
-## 最適化有り(-O2)
+## With optimization (-O2)
 
-`foo()`字体は残っていますが、関数呼び出しそのものをしなくなりました。
-結果が決まっている場合はマクロと同じような扱いになるようです。
+The compiled definition of `foo()` remains. The caller no longer calls it.
+The compiler can compute the result in advance and substitute it at the call site.
 
 ```
 test@test-fujitsu:~/kaihatsu/ctoasm$ objdump -d -Mintel test.elf
 objdump -s -j .data test.elf
 objdump -s -j .rodata test.elf
 
-test.elf：     文件格式 elf32-i386
+test.elf:     file format elf32-i386
 
 
 Disassembly of section .text:
@@ -152,11 +152,11 @@ Disassembly of section .text:
     8015:	66 a3 1c 80 00 00    	mov    ds:0x801c,ax
     801b:	c3                   	ret    
 
-test.elf：     文件格式 elf32-i386
+test.elf:     file format elf32-i386
 
 objdump: section '.data' mentioned in a -j option, but not found in any input file
 
-test.elf：     文件格式 elf32-i386
+test.elf:     file format elf32-i386
 
 Contents of section .rodata:
  801c 41424300                             ABC.            
@@ -165,22 +165,22 @@ test@test-fujitsu:~/kaihatsu/ctoasm$
 
 # func(p)
 
-続いてポインタ渡しの場合はどうなるかを確認します。
+Next, pass the string through a pointer variable.
 
-※参考：ASCII
+ASCII reference
 　`0x58`=X
 　`0x59`=Y
 
-## 最適化無し(-O0)
+## Without optimization (-O0)
 
-レジスタ経由ではありますが、文字列の先頭アドレスをスタックに積む処理は同じです。
+The caller loads the string address through a register and still pushes that address onto the stack.
 
 ```
 test@test-fujitsu:~/kaihatsu/ctoasm$ objdump -d -Mintel test.elf
 objdump -s -j .data test.elf
 objdump -s -j .rodata test.elf
 
-test.elf：     文件格式 elf32-i386
+test.elf:     file format elf32-i386
 
 
 Disassembly of section .text:
@@ -209,25 +209,25 @@ Disassembly of section .text:
     802e:	c9                   	leave  
     802f:	c3                   	ret    
 
-test.elf：     文件格式 elf32-i386
+test.elf:     file format elf32-i386
 
 objdump: section '.data' mentioned in a -j option, but not found in any input file
 
-test.elf：     文件格式 elf32-i386
+test.elf:     file format elf32-i386
 
 Contents of section .rodata:
  8030 41424300                             ABC. 
 ```
 
-## 最適化有り(-O2)
+## With optimization (-O2)
 
-関数呼び出しが消えました。
+The compiler eliminates the function call.
 ```
 test@test-fujitsu:~/kaihatsu/ctoasm$ objdump -d -Mintel test.elf
 objdump -s -j .data test.elf
 objdump -s -j .rodata test.elf
 
-test.elf：     文件格式 elf32-i386
+test.elf:     file format elf32-i386
 
 
 Disassembly of section .text:
@@ -245,11 +245,11 @@ Disassembly of section .text:
     8015:	66 a3 1c 80 00 00    	mov    ds:0x801c,ax
     801b:	c3                   	ret    
 
-test.elf：     文件格式 elf32-i386
+test.elf:     file format elf32-i386
 
 objdump: section '.data' mentioned in a -j option, but not found in any input file
 
-test.elf：     文件格式 elf32-i386
+test.elf:     file format elf32-i386
 
 Contents of section .rodata:
  801c 41424300                             ABC.            

@@ -31,19 +31,19 @@ real_start:
     int 0x13
     jc disk_fail
 
-    ; POSTへ飛ぶ
+    ; Jump to the POST code.
     ;jmp 0x0000:0x8000
     jmp 0x0800:0x0000
 
 ; -------- DAP --------
 ; isoinfo -l -i build/os.iso | grep KERNEL
 dap_kernel:
-    db 0x10          ; 大きさ
-    db 0             ; 予約
-    dw 32            ; 転送ブロック数 64KB分
+    db 0x10          ; Size
+    db 0             ; Reserved
+    dw 32            ; Transfer block count for 64 KB
     dw 0x0000        ; offset
-    dw 0x1800        ; segment（0x1800×16+0 = 物理 0x18000）
-    dq 38;            ; KERNEL.BIN の LBA 今後PVD→ルートを辿って探す様に変更
+    dw 0x1800        ; Segment (0x1800×16+0 = physical address 0x18000)
+    dq 38;            ; LBA of KERNEL.BIN. A future version will find it by following the PVD to the root directory.
 
 ; isoinfo -l -i build/os.iso | grep STAGE2
 dap_post:
@@ -78,10 +78,10 @@ error_msg db "Failed to load KERNEL.BIN / POST", 0x0D, 0x0A, 0
 
 test_msg db "TEST", 0x0D, 0x0A, 0
 
-; 何からOSを起動したかを記憶(ファイルシステムの初期マウントに使用)
-; 1 セクタに収まらなくなったら ↓ を有効化
+; Record the boot device for the initial filesystem mount.
+; Enable the line below if this no longer fits in one sector.
 ; jmp rootdev_sig_skip
-times 0x1FD-($-$$) db 0   ; 0x1FD (509) まで0埋め
+times 0x1FD-($-$$) db 0   ; Zero-pad to 0x1FD (509).
 rootdev_sig db 'C' ; CD/DVD
 
 times 2048-($-$$) db 0

@@ -4,10 +4,10 @@
 
 #include "lib/stdint.h"
 
-// PIC初期化（リマップ＋全IRQマスク）
+// Initialize the PIC by remapping vectors and masking all IRQs.
 void pic_init(void);
 
-// IRQマスク設定
+// Configure IRQ masks.
 void pic_mask_irq(uint8_t irq);
 void pic_unmask_irq(uint8_t irq);
 

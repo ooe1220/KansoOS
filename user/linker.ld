@@ -2,25 +2,25 @@ ENTRY(_start)
 
 SECTIONS
 {
-    /* ユーザ関数はメモリ0x600000〜の領域に読み込む */
+    /* Load user code starting at memory address 0x600000. */
     . = 0x600000;
 
-    /* 実行コード */
+    /* Executable code */
     .text : {
         *(.text*)
     }
 
-    /* 読み取り専用データ（文字列など） */
+    /* Read-only data (such as strings) */
     .rodata : {
         *(.rodata*)
     }
 
-    /* 初期化済みデータ */
+    /* Initialized data */
     .data : {
         *(.data*)
     }
 
-    /* 未初期化データ（bin には出さない） */
+    /* Uninitialized data (omitted from the raw binary) */
     .bss : {
         *(.bss*)
         *(COMMON)

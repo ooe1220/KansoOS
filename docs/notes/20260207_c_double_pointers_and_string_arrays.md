@@ -1,19 +1,19 @@
 
-# ptr**は何を指すのか
+# What does ptr** point to?
 
 ```test.c
 #include <stdio.h>
 
 int main() {
-    // 文字列ポインタの配列
+    // Array of string pointers
     char *arr[] = {"Hello", "World", "C", "Lang", NULL};
     char **ptr = arr;
 
-    // 一つずつ文字列を取り出して表示
+    // Retrieve and print each string.
     for (int i = 0; ptr[i] != NULL; i++) {
         printf("%p : ptr[%d] = \"%s\"\n", (void*)ptr[i], i, ptr[i]);
 
-        // 文字毎に表示
+        // Print one character at a time.
         for (int j = 0; ptr[i][j] != '\0'; j++) {
             printf("%p :   ptr[%d][%d] = '%c'\n", 
                    (void*)&ptr[i][j], i, j, ptr[i][j]);
@@ -25,20 +25,20 @@ int main() {
 }
 ```
 
-以下の書き方でも同義
+The following form is equivalent.
 ```test.c
 #include <stdio.h>
 
 int main() {
-    // 文字列ポインタの配列
+    // Array of string pointers
     char *arr[] = {"Hello", "World", "C", "Lang", NULL};
-    char **ptr = arr;  // 移動させるポインタ
+    char **ptr = arr;  // Pointer used to walk the array.
 
-    // 配列の終端までポインタを進めながら表示
+    // Print strings while advancing to the end of the array.
     for (int i = 0; *ptr != NULL; ptr++, i++) {
         printf("%p : ptr[%d] = \"%s\"\n", (void*)*ptr, i, *ptr);
 
-        // 文字列内の文字もポインタで進めて表示
+        // Use another pointer to walk the characters of the string.
         char *s = *ptr;
         for (int j = 0; *s != '\0'; s++, j++) {
             printf("%p :   ptr[%d][%d] = '%c'\n", 
@@ -81,15 +81,15 @@ test@test-fujitsu:~/kaihatsu/ctest$ ./test
 test@test-fujitsu:~/kaihatsu/ctest$ 
 ```
 
-ptr[0] と &ptr[0][0]は同じアドレスを指しますが、型は異なります。
+ptr[0] and &ptr[0][0] refer to the same address, but the types of ptr[0] and ptr[0][0] differ.
 
-ptr[0] : char*（ポインタ） 
-意味　文字列の「先頭アドレス」
+ptr[0] : char* (pointer)
+Meaning: address of the first character of the string
 
-ptr[0][0] : char（値）
-意味　文字列の「先頭文字」
+ptr[0][0] : char (value)
+Meaning: first character of the string
 
-# アセンブリ上での扱いを見てみる
+# How assembly handles the pointers
 
 ```bash
 gcc -m32 -ffreestanding -fno-pic -fno-pie -c test.c -o test.o
@@ -102,28 +102,28 @@ objdump -s -j .rodata test.o
 #include <stddef.h>
 
 int main() {
-    // 文字列ポインタの配列
+    // Array of string pointers
     volatile char *arr[] = {"Hello", "World", "C", "Lang", NULL};
     volatile char **ptr = arr;
 
-    // ptr[0] を読む（char*）
+    // Read ptr[0] (char*).
     volatile char *p0 = ptr[0];
 
-    // ptr[0][0] を読む（char）
+    // Read ptr[0][0] (char).
     volatile char c0 = ptr[0][0];
 
-    // ptr[0][1] を読む（char）
+    // Read ptr[0][1] (char).
     volatile char c1 = ptr[0][1];
 
     return 0;
 }
 ```
 
-※注釈は筆者が自分で追加したものです。
+The author added the annotations.
 ```
 test@test-fujitsu:~/kaihatsu/ctest$ objdump -d -M intel test.o
 
-test.o：     文件格式 elf32-i386
+test.o:     file format elf32-i386
 
 
 Disassembly of section .text:
@@ -134,32 +134,32 @@ Disassembly of section .text:
    3:	83 ec 20             	sub    esp,0x20
    
   ; char *arr[] = {"Hello", "World", "C", "Lang", NULL};
-  ; それぞれの文字列開始オフセットをスタック上に展開する
-  ; 32bit 環境なので ポインタ 1 個 = 4 バイト
-   6:	c7 45 e4 00 00 00 00 	mov    DWORD PTR [ebp-0x1c],0x0 ; Hello" の開始オフセット
-   d:	c7 45 e8 06 00 00 00 	mov    DWORD PTR [ebp-0x18],0x6 ; "World" の開始オフセット(未使用)
-  14:	c7 45 ec 0c 00 00 00 	mov    DWORD PTR [ebp-0x14],0xc ; "C" の開始オフセット(未使用)
-  1b:	c7 45 f0 0e 00 00 00 	mov    DWORD PTR [ebp-0x10],0xe ; "Lang" の開始オフセット(未使用)
-  22:	c7 45 f4 00 00 00 00 	mov    DWORD PTR [ebp-0xc],0x0  ; NULL ポインタ(未使用)
+  ; Store the starting offsets of the strings on the stack.
+  ; In a 32-bit environment each pointer occupies four bytes.
+   6:	c7 45 e4 00 00 00 00 	mov    DWORD PTR [ebp-0x1c],0x0 ; Start offset of "Hello"
+   d:	c7 45 e8 06 00 00 00 	mov    DWORD PTR [ebp-0x18],0x6 ; Start offset of "World" (unused)
+  14:	c7 45 ec 0c 00 00 00 	mov    DWORD PTR [ebp-0x14],0xc ; Start offset of "C" (unused)
+  1b:	c7 45 f0 0e 00 00 00 	mov    DWORD PTR [ebp-0x10],0xe ; Start offset of "Lang" (unused)
+  22:	c7 45 f4 00 00 00 00 	mov    DWORD PTR [ebp-0xc],0x0  ; NULL pointer (unused)
   
-  29:	8d 45 e4             	lea    eax,[ebp-0x1c]           ; eax に Hello" の開始オフセットを読み込む
+  29:	8d 45 e4             	lea    eax,[ebp-0x1c]           ; Load the address of the "Hello" pointer slot into EAX.
 
-  ; ptr[0] を p0 に保存
-  2c:	89 45 fc             	mov    DWORD PTR [ebp-0x4],eax  ; ptr = arr;　文字列ポインタ配列の先頭
-  2f:	8b 45 fc             	mov    eax,DWORD PTR [ebp-0x4]  ; [ebp-0x4]（ptr の値）を eax に読み込む
+  ; Save ptr[0] in p0.
+  2c:	89 45 fc             	mov    DWORD PTR [ebp-0x4],eax  ; Start of the string pointer array
+  2f:	8b 45 fc             	mov    eax,DWORD PTR [ebp-0x4]  ; Load [ebp-0x4] (the value of ptr) into EAX.
   32:	8b 00                	mov    eax,DWORD PTR [eax]      ; eax = ptr[0]
-  34:	89 45 f8             	mov    DWORD PTR [ebp-0x8],eax  ; p0に保存
+  34:	89 45 f8             	mov    DWORD PTR [ebp-0x8],eax  ; Save in p0.
   
-  ; ptr[0][0] を c0 に保存
+  ; Save ptr[0][0] in c0.
   37:	8b 45 fc             	mov    eax,DWORD PTR [ebp-0x4]
-  3a:	8b 00                	mov    eax,DWORD PTR [eax]      ; eax = ptr[0] → "Hello"の先頭
-  3c:	0f b6 00             	movzx  eax,BYTE PTR [eax]       ; eax = ptr[0][0] → 'H'　1バイト文字を eax に拡張
+  3a:	8b 00                	mov    eax,DWORD PTR [eax]      ; eax = ptr[0], the address of "Hello".
+  3c:	0f b6 00             	movzx  eax,BYTE PTR [eax]       ; eax = ptr[0][0]. Zero-extend the character 'H' to EAX.
   3f:	88 45 e3             	mov    BYTE PTR [ebp-0x1d],al   ; c0 = 'H'
   
-  ; ptr[0][1] を c1 に保存
+  ; Save ptr[0][1] in c1.
   42:	8b 45 fc             	mov    eax,DWORD PTR [ebp-0x4]
   45:	8b 00                	mov    eax,DWORD PTR [eax]
-  47:	83 c0 01             	add    eax,0x1                  ; 文字列の次の文字に移動
+  47:	83 c0 01             	add    eax,0x1                  ; Advance to the next character in the string.
   4a:	0f b6 00             	movzx  eax,BYTE PTR [eax]
   4d:	88 45 e2             	mov    BYTE PTR [ebp-0x1e],al
   
@@ -168,7 +168,7 @@ Disassembly of section .text:
   56:	c3                   	ret    
 test@test-fujitsu:~/kaihatsu/ctest$ objdump -s -j .rodata test.o
 
-test.o：     文件格式 elf32-i386
+test.o:     file format elf32-i386
 
 Contents of section .rodata:
  0000 48656c6c 6f00576f 726c6400 43004c61  Hello.World.C.La
@@ -176,5 +176,5 @@ Contents of section .rodata:
 test@test-fujitsu:~/kaihatsu/ctest$ 
 ```
 
-絶対アドレスは確定していないので、アドレスの部分は全てオフセットになっている。
+Absolute addresses have yet to be assigned, so the addresses shown are offsets.
 

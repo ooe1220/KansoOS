@@ -1,7 +1,7 @@
-# 初めはC言語中にインラインアセンブラとして実装していたが、
-# C言語をコンパイルする際にPIC(アドレス間接参照)の影響により
-# コンパイラが勝手に`add $0x1,%eax`命令を追加しEAX(システムコール番号)が破壊される事象が
-# 発生した為、システムコール入口の処理は純アセンブリに書き換えた
+# The entry point was originally written as inline assembly in C.
+# When compiling the C code as position-independent code (PIC), GCC
+# inserted an `add $0x1,%eax` instruction that clobbered EAX, the system call number.
+# The system call entry point was therefore rewritten in assembly.
 #include "syscall_num.h" 
 .intel_syntax noprefix
 .global syscall_handler
@@ -9,12 +9,12 @@
 syscall_handler:
     pusha
 
-    ## 確認用：VRAMに 'B' を出す
+    ## Debug check: Display 'B' in VRAM.
     # mov edi, 0xB8002
     # mov byte ptr [edi], 'B'
     # mov byte ptr [edi+1], 0x0F
     
-    # syscall番号分岐
+    # Dispatch by system call number.
     cmp eax, SYS_WRITE
     je syscall_write
 
@@ -44,7 +44,7 @@ syscall_handler:
 
     
 syscall_write:
-    push ebx                # 引数（文字列ポインタ）
+    push ebx                # Argument (string pointer)
     call handle_write
     add esp, 4
     jmp syscall_done
@@ -54,7 +54,7 @@ syscall_read_sector:
     push ebx        # lba
     call handle_read_sector
     add esp, 8
-    #返り値はEAXの中(成功コード0)
+    # EAX holds the return value (0 on success).
     jmp syscall_done
     
 syscall_fs_open:
@@ -91,17 +91,17 @@ syscall_ufree:
     jmp syscall_done
 
 syscall_gfx_flip:
-    push ebx                # EBX = &g_gfx （ユーザ側の struct gfx_buf*）
+    push ebx                # EBX = &g_gfx (pointer to the user-space struct gfx_buf).
     call handle_gfx_flip
     add esp, 4
     jmp syscall_done
 
-syscall_getchar:               # 引数なしなので push 不要
+syscall_getchar:               # No arguments to push.
     call handle_getchar
     jmp syscall_done
 
 syscall_done:
-    mov [esp+28], eax # pushaでスタックに積んだEAXを返り値に置き換える。そうしないとpopaで返り値が壊れる
+    mov [esp+28], eax # Replace the EAX saved by pusha with the return value so popa preserves it.
     popa
     iret
 

@@ -3,7 +3,7 @@
 #include "x86/io.h"
 #include "lib/string.h"
 #include "lib/stdint.h"
-#include "lib/stddef.h" // NULLの定義
+#include "lib/stddef.h" // For NULL
 #include "user_exec.h"
 #include "drivers/ata.h"
 #include "drivers/pci.h"
@@ -14,7 +14,7 @@
 #include "debug/serial.h"
 #include "debug/debug_print.h"
 
-// 内部コマンド実行
+// Execute a built-in command.
 int run_builtin_command(const char *line){
 
     if (strcmp(line, "help") == 0) {
@@ -40,7 +40,7 @@ int run_builtin_command(const char *line){
     }
     
     if (strcmp(line, "shutdown") == 0) {
-        outw(0x604, 0x2000);//QEMU専用
+        outw(0x604, 0x2000);// QEMU only
         return 0;
     }
     

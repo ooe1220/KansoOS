@@ -12,7 +12,7 @@ start:
     mov sp, ax
     sti
     
-    ; 文字表示の為VRAM(ES : DI)の設定
+    ; Set up VRAM addressing through ES:DI for text output.
     mov ax, 0xB800
     mov es, ax
     xor di, di
@@ -27,7 +27,7 @@ halt:
     
 ; =========================================
 ; print_hex16
-; AXを16進4桁で表示
+; Print AX as four hexadecimal digits.
 ; =========================================
 print_hex16:
     push ax
@@ -36,7 +36,7 @@ print_hex16:
     push dx
 
     mov bx, ax
-    mov cx, 4 ; 2バイトの16進数表記は4文字
+    mov cx, 4 ; A two-byte value requires four hexadecimal digits.
 
 .loop:
     rol bx, 4
@@ -67,12 +67,12 @@ print_hex16:
 
 ; =========================================
 ; putc
-; AL = 文字
-; ※diはこの関数内でしか使用していないので保存しない
-;   呼ばれる度に増えていく
+; AL = character
+; DI is local to this routine and is therefore not saved.
+; DI advances on each call.
 ; =========================================
 putc:
-    mov ah, 0x0C ; 赤 
+    mov ah, 0x0C ; Red
     mov [es:di], ax
     add di, 2
     ret

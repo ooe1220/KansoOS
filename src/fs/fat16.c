@@ -8,12 +8,12 @@
 static uint32_t g_fat_lba  = 0;
 static uint32_t g_root_lba = 0;
 static uint32_t g_data_lba = 0;
-static uint32_t g_root_sec = 0;   /* ルートディレクトリのセクタ数 */
+static uint32_t g_root_sec = 0;   /* Number of root directory sectors */
 static uint8_t  g_sec_per_clus = 0;
 
 //************************************************
-// BPB(0x7c00) から FAT16 の各領域 LBA を計算
-// 実値値: res=8, fats=2, fatsec=16, rent=512, spc=8, hidden=0
+// Compute FAT16 region LBAs from the BPB at 0x7c00.
+// Actual values: res=8, fats=2, fatsec=16, rent=512, spc=8, hidden=0
 //   FAT  = 8
 //   ROOT = 8 + 2 * 16      = 40  (0x28)
 //   DATA = 40 + 32(root) = 72  (0x48)
@@ -21,13 +21,13 @@ static uint8_t  g_sec_per_clus = 0;
 void fat16_init(void) {
     const bpb_t* b = VBR_ADDR;
 
-    uint32_t bps    = b->bytes_per_sec;   // 0x200 = 512 （1セクタあたりのバイト数）
-    uint32_t res    = b->reserved_sec;    // 8　（予約セクタ）
-    uint32_t nfats  = b->num_fats;       // 2　（FATの数　通常2）
-    uint32_t rent   = b->root_ent_cnt;    // 512セクタ　（ルートディレクトリの要素数）
-    uint32_t fatsec = b->fat_size16;      // 16　（FAT1つが占めるセクタ数）
+    uint32_t bps    = b->bytes_per_sec;   // 0x200 = 512 bytes per sector
+    uint32_t res    = b->reserved_sec;    // 8 reserved sectors
+    uint32_t nfats  = b->num_fats;       // 2 FAT copies (the usual count)
+    uint32_t rent   = b->root_ent_cnt;    // 512 root directory entries
+    uint32_t fatsec = b->fat_size16;      // 16 sectors per FAT
 
-    uint32_t root_sec = (rent * 32u + bps - 1u) / bps;   // 32　（ルートディレクトリが占めているセクタ数）
+    uint32_t root_sec = (rent * 32u + bps - 1u) / bps;   // 32 root directory sectors
 
     g_fat_lba       = res;
     g_root_lba      = g_fat_lba + nfats * fatsec;
@@ -39,7 +39,7 @@ void fat16_init(void) {
 }
 
 //************************************************
-// 文字を大文字に変換（自作）
+// Convert a character to uppercase.
 //************************************************
 static char to_upper_char(char c) {
     if (c >= 'a' && c <= 'z') {
@@ -49,39 +49,39 @@ static char to_upper_char(char c) {
 }
 
 //************************************************
-// ファイル名を8.3形式に変換　例）"test2.bin"→"TEST2   BIN"
+// Convert a filename to 8.3 format (e.g. "test2.bin" → "TEST2   BIN").
 //************************************************
 void to_83_format(const char* filename, char* result) {
     int i, j = 0;
     
-    // ファイル名部分（8文字）
+    // Base name (eight characters)
     for (i = 0; i < 8 && filename[i] && filename[i] != '.'; i++) {
         result[j++] = to_upper_char(filename[i]);
     }
     
-    // ファイル名空白埋め
+    // Pad the base name with spaces.
     while (j < 8) {
         result[j++] = ' ';
     }
     
-    // 拡張子部分 - 修正箇所
+    // Extension handling
     int ext_found = 0;
     for (i = 0; filename[i]; i++) {
         if (filename[i] == '.') {
             ext_found = 1;
-            i++; // '.'を跳ばす
+            i++; // Skip '.'.
             break;
         }
     }
     
-    // 拡張子をコピー（最大3文字）
+    // Copy up to three extension characters.
     if (ext_found) {
         for (int k = 0; k < 3 && filename[i]; k++, i++) {
             result[j++] = to_upper_char(filename[i]);
         }
     }
     
-    // 拡張子空白埋め
+    // Pad the extension with spaces.
     while (j < 11) {
         result[j++] = ' ';
     }
@@ -91,7 +91,7 @@ void to_83_format(const char* filename, char* result) {
 
 
 //************************************************
-// 指定したファイルの存在有無を確認
+// Check whether the specified file exists.
 //************************************************
 int fat16_find_file(const char* filename, uint32_t* start_cluster, uint32_t* file_size) {
     uint8_t buf[512];
@@ -99,9 +99,9 @@ int fat16_find_file(const char* filename, uint32_t* start_cluster, uint32_t* fil
     char target_name[12];
     int s, i;
     
-    to_83_format(filename, target_name); // target_name=8.3変換後
+    to_83_format(filename, target_name); // target_name holds the 8.3 form.
     
-    for (s = 0; s < g_root_sec; s++) { // ルートの大きさ（セクタ）分走査
+    for (s = 0; s < g_root_sec; s++) { // Scan every sector in the root directory.
 
         if (block_read(g_fs_blk, g_root_lba + s, 1, buf) != 0) {
             kputs("fat16: read root dir failed\n");
@@ -111,39 +111,39 @@ int fat16_find_file(const char* filename, uint32_t* start_cluster, uint32_t* fil
         ent = (fat_dirent_t*)buf;
 
         for (i = 0; i < 512 / sizeof(fat_dirent_t); i++) {
-            /* 終端または削除済み要素は跳ばす */
+            /* Skip end markers and deleted entries. */
             if (ent[i].name[0] == 0x00 || ent[i].name[0] == 0xE5)
                 continue;
 
-            /* Volume label/systemは跳ばす */
+            /* Skip volume labels and system entries. */
             if (ent[i].attr & 0x08)
                 continue;
 
-            /* ファイル名比較 */
+            /* Compare filenames. */
             if (memcmp(ent[i].name, target_name, 11)==0) {
                 if (start_cluster) *start_cluster = ent[i].clus_lo | (ent[i].clus_hi << 16);
                 if (file_size) *file_size = ent[i].size;
-                return 1; // ファイルが見つかった
+                return 1; // File found
             }
         }
     }
     
-    return 0; // ファイルが見つからない
+    return 0; // File not found
 }
 
 //************************************************
-// 8.3形式のファイル名へ変換し直接コンソールへ表示
+// Format the 8.3 filename and print it to the console.
 //************************************************
 static void print_name(const char* name) {
     int i;
 
-    /* ファイル名 */
+    /* Base name */
     for (i = 0; i < 8; i++) {
         if (name[i] == ' ') break;
         kputc(name[i]);
     }
 
-    /* 拡張子 */
+    /* Extension */
     if (name[8] != ' ') {
         kputc('.');
         for (i = 8; i < 11; i++) {
@@ -154,7 +154,7 @@ static void print_name(const char* name) {
 }
 
 //************************************************
-// ディレクトリの中身を直接コンソールへ表示
+// Print directory contents directly to the console.
 //************************************************
 /*
 void fs_dir_list(void) {
@@ -171,11 +171,11 @@ void fs_dir_list(void) {
 
         for (i = 0; i < 512 / sizeof(fat_dirent_t); i++) {
         
-            //終端 
+            // End marker
             if (ent[i].name[0] == 0x00)
                 return;
 
-            // 削除済み
+            // Deleted entry
             if (ent[i].name[0] == 0xE5)
                 continue;
 
@@ -184,15 +184,15 @@ void fs_dir_list(void) {
                 continue;
 
             print_name(ent[i].name);
-            //kputs("\n"); // 縦表示
-            kputs(" "); // 横表示
+            //kputs("\n"); // Display one entry per line.
+            kputs(" "); // Display entries on the same line.
         }
     }
 }*/
 
-//>>>>> fs_dir_list MS-DOS版
+// >>>>> MS-DOS version of fs_dir_list
 
-/* ---- 数値を文字列化（カンマ区切り、末尾から書くので自己完結） ---- */
+/* ---- Format a number with comma separators, building the string from the end ---- */
 static void num_with_commas(uint32_t n, char *out, int *len)
 {
     char tmp[16];
@@ -208,20 +208,20 @@ static void num_with_commas(uint32_t n, char *out, int *len)
     while (idx--) *out++ = tmp[idx];
 }
 
-/* ---- 右詰で出力（幅に足りなければ左をスペース埋め） ---- */
+/* ---- Right-align the output by padding on the left with spaces ---- */
 static void pr_right(uint32_t n, int width)
 {
-    char buf[16] = {0};      // ゴミを 0 にする
+    char buf[16] = {0};      // Zero-initialize the buffer.
     int  len;
 
     num_with_commas(n, buf, &len);
 
     int pad = (width > len) ? (width - len) : 0;
-    for (int i = 0; i < pad; i++) kputc(' ');   // 空白埋め
-    for (int i = 0; i < len; i++) kputc(buf[i]); //  書いた分だけ出力
+    for (int i = 0; i < pad; i++) kputc(' ');   // Pad with spaces.
+    for (int i = 0; i < len; i++) kputc(buf[i]); // Print only the characters written.
 }
 
-/* ---- DOS の日付(u16)・時刻(u16) を "MM-DD-YYYY  H:MMa/p" で出力 ---- */
+/* ---- Print the DOS date (u16) and time (u16) as "MM-DD-YYYY  H:MMa/p" ---- */
 static void pr_dos_datetime(uint16_t date, uint16_t time)
 {
     int day  = date & 0x1F;
@@ -238,19 +238,19 @@ static void pr_dos_datetime(uint16_t date, uint16_t time)
     kprintf("%d-%d-%d  %d:%d%s", mon, day, year, h, min, ampm);
 }
 
-/* ----FAT を走査して空きクラスタを数える ---- */
+/* ---- Scan the FAT to count free clusters ---- */
 static uint32_t fat16_free_bytes(void)
 {
     uint8_t fat[512];
     uint32_t free_clusters = 0;
-    uint32_t fat_entries  = g_root_lba - g_fat_lba;   // 1 FAT のセクタ数 × (512/2)
-    fat_entries *= 256;                               // 1 セクタあたり 256 エントリ(FAT16)
+    uint32_t fat_entries  = g_root_lba - g_fat_lba;   // Sectors in one FAT × (512/2)
+    fat_entries *= 256;                               // 256 FAT16 entries per sector
 
     for (uint32_t e = 2; e < fat_entries; e++) {
         uint32_t sec = e / 256;
         uint32_t off = (e % 256) * 2;
 
-        if (sec == 0 || off == 0) {   // セクタ先頭なら読み直す（簡易キャッシュなし）
+        if (sec == 0 || off == 0) {   // Read again at sector boundaries (no separate cache).
             if (block_read(g_fs_blk, g_fat_lba + sec, 1, fat) != 0)
                 break;
         }
@@ -260,7 +260,7 @@ static uint32_t fat16_free_bytes(void)
     return free_clusters * g_sec_per_clus * 512u;
 }
 
-/* ============ MS-DOS 風 dir ============ */
+/* ============ MS-DOS-style dir ============ */
 void fs_dir_list(void)
 {
     uint8_t buf[512];
@@ -269,7 +269,7 @@ void fs_dir_list(void)
     uint32_t nfiles = 0, total = 0;
     char vol_label[12] = "NO NAME";
 
-    // 1 パス目でボリュームラベルを拾う（先頭付近にあるはず）
+    // Find the volume label on the first pass (usually near the start).
     for (s = 0; s < (int)g_root_sec; s++) {
         if (block_read(g_fs_blk, g_root_lba + s, 1, buf) != 0) break;
         ent = (fat_dirent_t *)buf;
@@ -287,7 +287,7 @@ header:
     kprintf(" Volume in drive A is %s\n", vol_label);
     kputs(" Directory of A:\\\n\n");
 
-    // 2 パス目：エントリを列挙 
+    // List directory entries on the second pass.
     for (s = 0; s < (int)g_root_sec; s++) {
         if (block_read(g_fs_blk, g_root_lba + s, 1, buf) != 0) {
             kputs("fat16: read root dir failed\n");
@@ -298,13 +298,13 @@ header:
         for (i = 0; i < (int)(512 / sizeof(fat_dirent_t)); i++) {
             if (ent[i].name[0] == 0x00) goto footer;
             if (ent[i].name[0] == 0xE5)  continue;
-            if (ent[i].attr & 0x08)      continue;   // label はここではスキップ
+            if (ent[i].attr & 0x08)      continue;   // Skip the volume label on this pass.
             if (ent[i].attr & 0x0F)      continue;   // LFN
 
-            //名前: "FILE    EXT" （8.3 をそのまま DOS 表記）
+            // Name: "FILE    EXT" (raw DOS 8.3 format)
             for (int k = 0; k < 11; k++) kputc(ent[i].name[k]);
 
-            //サイズ or <DIR> 
+            // Size or <DIR>
             if (ent[i].attr & 0x10) {
                 kputs("       <DIR>  ");
             } else {
@@ -312,7 +312,7 @@ header:
                 kputs("  ");
             }
 
-            //日付・時刻 
+            // Date and time
             pr_dos_datetime(ent[i].wrt_date, ent[i].wrt_time);
             kputs("\n");
 
@@ -329,7 +329,7 @@ footer:
     pr_right(total, 0);  kputs(" bytes\n");
 
     uint32_t free = fat16_free_bytes();
-    kputs("                ");   // 上の行と桁を揃える（適当なパディング）
+    kputs("                ");   // Pad to align with the preceding line.
     pr_right(free, 0);   kputs(" bytes free\n");
 }
 //>>>>>>
@@ -361,7 +361,7 @@ static int fat16_open_op(struct kfile *file, const char *name)
     if (!file || !name) return -1;
     if (!fat16_find_file(name, &cluster, &size)) return -1;
 
-    file->first_unit = cluster;   // ★ FAT16 は「開始クラスタ」として使う
+    file->first_unit = cluster;   // FAT16 uses this field for the starting cluster.
     file->size        = size;
     file->pos         = 0;
     return 0;

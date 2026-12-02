@@ -1,9 +1,9 @@
-int g = 0x42;        // .data 行き（初期値あり）
-int h;               // .bss 行き（初期値0＝無指定）
-int arr[10];         // .bss 行き
+int g = 0x42;        // Placed in .data because the initializer is nonzero.
+int h;               // Placed in .bss (implicit zero initialization).
+int arr[10];         // Placed in .bss.
 
 int main() {
-    h = 1;           // .bss を使わせる（最適化で消えないように）
+    h = 1;           // Reference .bss so optimization does not remove it.
     arr[0] = 2;
     return g;
 }

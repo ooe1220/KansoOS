@@ -1,25 +1,25 @@
 
-# 待機処理
+# Polling
  
-## 状態レジスタ
+## Status register
 
-ポート`0x1F7`はATAの状態レジスタに対応している。
+Port `0x1F7` provides access to the ATA Status register.
 
-| bit | 値    | 名前      | 意味         |
+| Bit | Value | Name | Meaning |
 | --- | ---- | ------- | ---------- |
-| 7   | 0x80 | BSY     | 処理中        |
-| 3   | 0x08 | DRQ | データ要求（転送可） |
-| 0   | 0x01 | ERR | エラー発生      |
+| 7   | 0x80 | BSY | Device busy |
+| 3   | 0x08 | DRQ | Data request (ready to transfer) |
+| 0   | 0x01 | ERR | Error occurred |
 
 
-## 処理が終わるのを待つ
+## Waiting for the operation to complete
 
-処理中（BSY=1）の間は、コマンドやデータを受け付けない為、bit7(BSY)が1の間、待ち続ける。
+The device cannot accept commands or data while busy (BSY=1). Keep polling while bit 7 (BSY) is set.
 ```
 while (inb(0x1F7) & 0x80);
 ```
 
-`0x80`=`1000 0000`bなので
+`0x80` is `1000 0000` in binary.
 ```
     1XXX XXXX
 AND 1000 0000
@@ -27,7 +27,7 @@ AND 1000 0000
     1000 0000
 ```
 
-## 転送可能になるまで待つ
+## Waiting until the device is ready to transfer data
 
 
 ```

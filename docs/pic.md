@@ -1,8 +1,8 @@
 
-# PICの初期化に関して
+# PIC initialization
 
-本章では Intel 8259A（PIC）の初期化について説明する。
-簡素OSの初期化コードは以下の通り。
+This chapter describes initialization of the Intel 8259A programmable interrupt controller (PIC).
+KansoOS uses the following initialization code.
 
 ```c
 void pic_init(void) {
@@ -15,91 +15,91 @@ void pic_init(void) {
     outb(0x21, 0x01);
     outb(0xA1, 0x01);
 
-    // 初期状態は全IRQ禁止
+    // Mask all IRQs initially.
     outb(0x21, 0xFF);
     outb(0xA1, 0xFF);
 }
 ```
 
-x86系パソコン向けOS自作において、この設定値は実質固定値となっているが、
-それぞれの値には意味がある。
+These values are conventional for operating systems targeting x86 PCs.
+Each value specifies part of the controller configuration.
 
-# 初期化の流れ
+# Initialization sequence
 
-## ICWとは
-ICW（Initialization Command Word）とは、
-8259 PIC を初期化するために送る制御データである。
+## Initialization Command Words
+An Initialization Command Word (ICW) is a control value
+sent to initialize the 8259 PIC.
 
-PIC は ICW1〜ICW4 を順番に受け取ることで、
-割り込み番号の割り当てや動作モードを決定する。
+The PIC receives ICW1 through ICW4 in order
+to configure its interrupt vector mapping and operating mode.
 
 
-## 設定用ポート
-| PIC     | コマンドポート | データポート |
+## Configuration ports
+| PIC | Command port | Data port |
 | ------- | ------- | ------ |
-| マスターPIC | `0x20`  | `0x21` |
-| スレーブPIC | `0xA0`  | `0xA1` |
+| Master PIC | `0x20` | `0x21` |
+| Slave PIC | `0xA0` | `0xA1` |
 
-- コマンドポート
+- Command port
 ICW1
 OCW2 / OCW3
 
-- データポート
+- Data port
 ICW2〜ICW4
-割り込みマスク (IMR)
+Interrupt Mask Register (IMR)
 
-## ICW1 — 初期化開始と基本動作の指定
+## ICW1 — Start initialization and select basic options
 
 ```c
     outb(0x20, 0x11);
     outb(0xA0, 0x11);
 ```
 
-ICW1 の主なビット
-| ビット  | 名前   | 値 | 意味         |
+Main ICW1 bits
+| Bit | Name | Value | Meaning |
 | ---- | ---- | - | ---------- |
-| bit4 | INIT | 1 | これから PIC の初期設定を行うことを通知する |
-| bit3 | LTIM | 0 | エッジトリガ     |
-| bit2 | ADI  | 0 | 8086では未使用  |
-| bit1 | SNGL | 0 | PICを2つ接続して使用    |
-| bit0 | IC4  | 1 | ICW4 を使用   |
+| bit4 | INIT | 1 | Begin PIC initialization |
+| bit3 | LTIM | 0 | Edge-triggered |
+| bit2 | ADI  | 0 | Unused in 8086 mode |
+| bit1 | SNGL | 0 | Cascade two PICs |
+| bit0 | IC4  | 1 | ICW4 follows |
 
-以上から設定値は以下のようになる
+These selections give the following value.
 ```
 bit7 bit6 bit5 bit4 bit3 bit2 bit1 bit0
   0    0    0    1    0    0    0    1
 ```
-`00010001b`は16進数で`0x11`となる。
+`00010001b` is `0x11` in hexadecimal.
 
-## ICW2 — IRQ を CPU のどの割り込み番号に割り当てるか
+## ICW2 — Map IRQs to CPU interrupt vectors
 
-ICW2 では、IRQ を CPU の割り込みベクタ番号にどのように対応付けるかを指定する。
+ICW2 sets the interrupt vector base used to map IRQs onto CPU vectors.
 
 ```
     outb(0x21, 0x20);
     outb(0xA1, 0x28);
 ```
 
-0x20 は 割り込みベクタ番号の基準値を表す。
-IRQ0 → 割り込み番号 0x20
+0x20 is the interrupt vector base for the master PIC.
+IRQ0 → interrupt vector 0x20
 IRQ1 → 0x21
 …
 IRQ7 → 0x27
-つまり、「IRQ番号 + 0x20」 が CPU に渡される割り込み番号になる。
+The master PIC supplies the CPU with the IRQ number plus 0x20.
 
-0x28 は スレーブPIC側の基準値。
+0x28 is the vector base for the slave PIC.
 IRQ8 → 0x28
 IRQ9 → 0x29
 …
 IRQ15 → 0x2F
-0x28 = 0x20 + 8 となっており、マスターPICの IRQ0〜7 の直後に配置されている。
+Since 0x28 = 0x20 + 8, the slave's vectors follow those for master IRQs 0–7.
 
-CPU 例外は `0x00〜0x1F` を使用するため、IRQは `0x20`以降に配置する。
-※ 割り込み番号については、以下の記事で触れている。
+CPU exception vectors occupy `0x00–0x1F`, so PIC interrupts start at `0x20`.
+See the following article for more on interrupt vectors.
 https://qiita.com/earthen94/items/f5afe5d83462f54b7907
 
 
-## ICW3 — マスターとスレーブの接続関係
+## ICW3 — Describe the master and slave connections
 
 ```c
     outb(0x21, 0x04);
@@ -107,33 +107,33 @@ https://qiita.com/earthen94/items/f5afe5d83462f54b7907
 ```
 
 `0x04` = `0000 0100b`
-マスター PIC の IRQ2 にスレーブ PIC が接続されていることを表す。
+This tells the master PIC that a slave is wired to its IRQ2 input.
 
 `0x02` = `0000 0010b`
-スレーブ PIC は、マスター PIC の IRQ2 に接続されていることを表す。
+This tells the slave PIC that it is wired to IRQ2 on the master.
 
-- マスター PIC 側
-スレーブが接続されている IRQ 番号を ビットマスクで表現する
-（IRQ2 → bit2 を 1）
+- Master PIC
+Use a bitmask to indicate the IRQ lines with a slave attached.
+(For IRQ2, set bit 2.)
 
-- スレーブ PIC 側
-自身が接続されている IRQ 番号を 数値として表現する
+- Slave PIC
+Use the number of the master IRQ line to which the slave is connected.
 （IRQ2 → 2）
 
-一見すると表現方法が異なり不自然に見えるが、
-これは 8259 PIC の仕様である。
+The two values use different encodings
+as specified by the 8259 PIC.
 
-ICW3は配線を設定するものではなく、既に決まっている配線状況を PIC に伝えるための設定である。
-x86 系のパソコンではこの接続方法は固定されており、ソフトウェアから変更することはできない。
+ICW3 describes the existing physical wiring to the PIC.
+On x86 PCs, this connection is hardwired and software cannot change it.
 
-## ICW4 — モード指定
+## ICW4 — Select the operating mode
 
 ```
     outb(0x21, 0x01);
     outb(0xA1, 0x01);
 ```
 
-bit0を`1`にすることで、PIC は 8086 / 88 互換モードで動作する。  
-他のビットにも機能は存在するが、x86系パソコンでは使用しないため、本 OSでは全て`0`としている。
+Set bit 0 to `1` to select 8086/88 mode.  
+KansoOS leaves the other options disabled by setting the remaining bits to `0`.
 
 

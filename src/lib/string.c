@@ -1,6 +1,6 @@
 #include "lib/string.h"
 
-/* 文字列長 */
+/* String length */
 size_t strlen(const char *s) {
     size_t len = 0;
     while (s[len] != '\0') {
@@ -10,13 +10,13 @@ size_t strlen(const char *s) {
 }
 
 /*
- * 複製
- * 引数:
- *   dst : コピー先の文字列バッファ（先頭アドレス）
- *   src : コピー元の NULL終端文字列（先頭アドレス）
+ * Copy a string.
+ * Parameters:
+ *     dst : Start of the destination string buffer.
+ *     src : Start of the NUL-terminated source string.
  *
- * 返り値:
- *   dst（コピー先バッファの先頭アドレス）
+ * Returns:
+ *     dst (start of the destination buffer).
  */
 char *strcpy(char *dst, const char *src) {
     char *ret = dst;
@@ -30,17 +30,17 @@ char *strcpy(char *dst, const char *src) {
 }
 
 /*
- * 連結(dst の文字列の後ろに srcを繋げる)
- * 引数:
- *   dst : 連結先の文字列バッファ（先頭アドレス）
- *         末尾に src を追加できる十分な空きがあること
- *   src : 連結する NULL終端文字列（先頭アドレス）
+ * Append src to the end of the string in dst.
+ * Parameters:
+ *     dst : Start of the destination string buffer.
+ *                 Provide enough space to append src.
+ *     src : Start of the NUL-terminated string to append.
  *
- * 返り値:
- *   dst（連結先バッファの先頭アドレス）
+ * Returns:
+ *     dst (start of the destination buffer).
  */
 char *strcat(char *dst, const char *src) {
-    char *p = dst + strlen(dst); // pはdst の終端文字 '\0' の位置を指す
+    char *p = dst + strlen(dst); // p points to the '\0' terminator of dst.
     while (*src != '\0') {
         *p = *src;
         p++;
@@ -51,15 +51,15 @@ char *strcat(char *dst, const char *src) {
 }
 
 int strcmp(const char *s1, const char *s2) {
-    while (*s1 && (*s1 == *s2)) {  // 両方の文字が同じなら進む
+    while (*s1 && (*s1 == *s2)) {  // Advance while the characters match.
         s1++;
         s2++;
     }
-    // 最初に違う文字が出た時の差を返す
+    // Return the difference between the first mismatched characters.
     return (uint8_t)(*s1) - (uint8_t)(*s2);
 }
 
-// 文字列比較関数
+// Compare strings.
 int memcmp(const char* s1, const char* s2, int length) {
     int i;
     for (i = 0; i < length; i++) {
@@ -74,13 +74,13 @@ void* memset(void* dst, uint8_t val, uint32_t len) {
     uint8_t* p = (uint8_t*)dst;
     uint32_t i;
 
-    // 1. 先頭のアライメント調整（4の倍数になるまで1バイトずつ）
+    // 1. Write one byte at a time until the address is four-byte aligned.
     while (len > 0 && ((uint32_t)p & 3) != 0) {
         *p++ = val;
         len--;
     }
 
-    // 2. 4バイト単位で一気に書く
+    // 2. Write four bytes at a time.
     uint32_t val32 = (val << 24) | (val << 16) | (val << 8) | val;
     uint32_t* p32 = (uint32_t*)p;
     while (len >= 4) {
@@ -88,7 +88,7 @@ void* memset(void* dst, uint8_t val, uint32_t len) {
         len -= 4;
     }
 
-    // 3. 残りを1バイトずつ
+    // 3. Write the remaining bytes individually.
     p = (uint8_t*)p32;
     while (len > 0) {
         *p++ = val;
@@ -100,7 +100,7 @@ void* memset(void* dst, uint8_t val, uint32_t len) {
 
 /*
 void* memset(void* dst, uint8_t val, uint32_t len) {
-    uint8_t* p = (uint8_t*)dst; // アドレスを1バイト単位で動かす為にuint8_t使用
+    uint8_t* p = (uint8_t*)dst; // Use uint8_t so pointer arithmetic advances by one byte.
     for (uint32_t i = 0; i < len; i++) {
         p[i] = val;
     }
@@ -112,7 +112,7 @@ void* memcpy(void* dst, const void* src, uint32_t len) {
     uint8_t* d = (uint8_t*)dst;
     const uint8_t* s = (const uint8_t*)src;
 
-    // アライメント揃えてから32bitコピー
+    // Once aligned, copy 32 bits at a time.
     while (len > 0 && (((uint32_t)d & 3) || ((uint32_t)s & 3))) {
         *d++ = *s++;
         len--;

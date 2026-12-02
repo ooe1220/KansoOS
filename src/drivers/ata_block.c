@@ -7,58 +7,58 @@
 /*=============================================================
  * ata_block_read
  *-------------------------------------------------------------
- * 役割 : ブロックデバイス層の「読み込み」関数。
- *        block_dev_t.read に登録して使う（fs_read から間接的に呼ばれる）
+ * Read callback for the block device layer.
+ *        Registered as block_dev_t.read and called indirectly by fs_read.
  *
- * 引数 :
- *   dev   : 「どのデバイスか」を示すポインタ。
- *            今は ATA を 1 台しか無いので未使用（常に NULL）。
- *   lba   : 読み込み開始セクタ番号（LBA）
- *   count : 読み込むセクタ数（例: 8 = 1クラスタ分）
- *   buf   : 読み込んだデータを置くバッファ（512×count バイト必要）
+ * Parameters:
+ *     dev   : Device context pointer.
+ *                      Unused (always NULL) because only one ATA drive is supported.
+ *     lba   : Starting logical block address.
+ *     count : Number of sectors to read (e.g., 8 for one cluster).
+ *     buf   : Destination buffer (512×count bytes).
  *
- * 戻り値 :
- *   0  : 成功
- *  -1  : 失敗（ata_read_lba28 の結果をそのまま返す）
+ * Return values:
+ *     0  : Success
+ *   -1  : Failure (propagated from ata_read_lba28).
  *
- * 流れ :
- *   fs_read → block_read → ここ → ata_read_lba28（実際のディスク読み込み）
+ * Call path:
+ *     fs_read → block_read → this callback → ata_read_lba28 (performs the disk read).
  *=============================================================*/
 static int ata_block_read(void *dev, uint32_t lba, uint32_t count, void *buf)
 {
     (void)dev; 
     //kprintf("count=%d",count);
-    return ata_read_lba28(lba, count, buf);  /* 成功0 / 失敗-1 を想定 */
+    return ata_read_lba28(lba, count, buf);  /* Expected return values: 0 on success, -1 on failure. */
     //return ata_read_chs(lba, count, buf);
 }
 
 /*=============================================================
  * ata_blkdev
  *-------------------------------------------------------------
- * 役割 : ATA ドライブを「ブロックデバイス」として扱うための
- *        設定シート（block_dev_t 型の実体）。
+ * Block device descriptor for the ATA drive.
+ *        This is an instance of block_dev_t.
  *
- *        fs_read などは「ディスクの種類」を知らなくていい。
- *        この構造体を通して read を呼ぶだけで、
- *         ・ATA なら ata_block_read
- *         ・SD カードなら sd_block_read
- *         ……に自動で繋がるようになる。
+ *        Callers such as fs_read can work independently of the drive type.
+ *        Calling read through this structure dispatches to the driver:
+ *          - ata_block_read for ATA
+ *          - sd_block_read for an SD card
+ *          - and the corresponding callback for other devices.
  *
- * メンバ :
- *   .read        : 読み込み関数へのポインタ。
- *                   ata_block_read を登録する。
- *                   block_read() が 「b->read(...)」でここを呼ぶ。
+ * Members:
+ *     .read        : Read callback.
+ *                                    Set to ata_block_read.
+ *                                    block_read() invokes it as b->read(...).
  *
- *   .dev         : 「どのドライブか」を読み込み関数に教えるための
- *                   ポインタ。今はドライブを 1 台しか無いので NULL。
- *                   （複数ドライブ化する時は、チャンネル番号や
- *                     ドライブ構造体のアドレスを入れる）
+ *     .dev         : Context pointer identifying the drive to the callback.
+ *                                    NULL because only one drive is currently supported.
+ *                                    Multi-drive support could store a channel number or
+ *                                      a pointer to a drive descriptor.
  *
- *   .block_size  : 1 ブロック＝何バイトか。ATA は 512 固定。
- *                   呼び出し側が「1単位＝何バイト」を知るための目安。
+ *     .block_size  : Bytes per block (fixed at 512 for ATA).
+ *                                    Lets callers determine the transfer size.
  *
- * 使われ方 :
- *   fs_file.c で  g_fs_blk = &ata_blkdev;  として登録
+ * Usage:
+ *     fs_file.c registers this descriptor with g_fs_blk = &ata_blkdev.
  *      ↓
  *   block_read(g_fs_blk, lba, count, buf)
  *      ↓

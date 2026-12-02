@@ -1,16 +1,16 @@
 [BITS 16]
 
 ; ===============================
-; BIOS本体
+; BIOS entry and initialization
 ; ===============================
-org 0x0000 ; BIOSは0xF0000-0xFFFFFの64KB(メモリ1MBの一番高い領域)
+org 0x0000 ; The BIOS occupies 64 KB at 0xF0000–0xFFFFF, the top of the first 1 MB.
 
 bios_start:
 
     call cpupost
 
     cli
-    ; IVTに登録
+    ; Install handlers in the IVT.
     xor ax, ax
     mov es, ax 
     mov word [es:0x10 * 4],     int10h_handler
@@ -31,7 +31,7 @@ bios_start:
     
     cld
     
-    ; テキストmode3
+    ; Text mode 3
     mov ah, 0x00
     mov al, 0x03
     int 0x10
@@ -43,7 +43,7 @@ bios_start:
     out  0x92, al
     
     
-    ;;;;;mode13動作確認用
+    ;;;;; Mode 13 test
     ;mov ah, 0x00
     ;mov al, 0x13
     ;int 0x10
@@ -51,9 +51,9 @@ bios_start:
     ;mov ax, 0xA000
     ;mov es, ax
     ;xor di, di
-    ;mov al, 0x3F ; 色
-    ;mov cx, 320 * 200     ; 画面全体
-    ;rep stosb           ; 0xA000:0000 に CX バイト分書く
+    ;mov al, 0x3F ; Color
+    ;mov cx, 320 * 200     ; Entire screen
+    ;rep stosb           ; Write CX bytes to 0xA000:0000.
     
     ;cli
     ;hlt
@@ -89,13 +89,13 @@ print_string:
     
 msg_bios   db "KansoFW - simple firmware for KansoOS", 0x0D, 0x0A, 0
 
-; Reset Vector を FFF0 に置く
+; Place the reset vector at FFF0.
 times 0xFFF0-($-$$) db 0xFF
 
-; 存在確認 hexdump -C ../build/mybios.bin | tail
+; Verify its presence with hexdump -C ../build/mybios.bin | tail.
 reset_vector:
     jmp 0xF000:bios_start
 
-; ROMサイズを64KBに揃える
+; Pad the ROM to 64 KB.
 times 65536-($-$$) db 0xFF
 

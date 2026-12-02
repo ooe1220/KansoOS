@@ -3,15 +3,15 @@
 
 #include "../lib/stdint.h"
 
-/* ブロックデバイスの操作関数群（読み込み専用、今回は read のみ） */
+/* Block device operations. Only read is currently provided. */
 typedef struct block_dev {
-    /* dev: ドライバ固有のコンテキスト（ATAならNULL/チャンネル番号、ATAPIならドライブ構造体） */
+    /* dev: Driver-specific context (NULL or a channel number for ATA, a drive descriptor for ATAPI). */
     int  (*read)(void *dev, uint32_t lba, uint32_t count, void *buf);
     void *dev;
-    uint32_t block_size;   /* 512 固定で開始 */
+    uint32_t block_size;   /* Initially fixed at 512 bytes. */
 } block_dev_t;
 
-/* 統一ラッパ：LBA を count セクタ読む */
+/* Common wrapper that reads count sectors starting at LBA. */
 static inline int block_read(block_dev_t *b,
                              uint32_t lba,
                              uint32_t count,

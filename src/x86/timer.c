@@ -10,7 +10,7 @@ static volatile uint32_t tick_count = 0;
 
 void timer_tick(void) {
     tick_count++;
-    // ここに将来スケジューラ呼び出しを入れる
+    // Call the scheduler here once it is implemented.
     
     //cursor_blink();
 }
@@ -20,9 +20,9 @@ uint32_t timer_get_ticks(void) {
 }
 
 void timer_init(void) {
-    pit_init(1193);                         // ハードウェア初期化
+    pit_init(1193);                         // Initialize the PIT hardware.
     idt_set_gate(0x20, (uint32_t)irq0_handler);
-    pic_unmask_irq(0);                    // IRQ0 許可
+    pic_unmask_irq(0);                    // Unmask IRQ0.
 }
 
 __attribute__((naked))

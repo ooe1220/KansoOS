@@ -1,10 +1,10 @@
 20260116
-# 目的
+# Purpose
 
-C言語でベアメタル向けのプログラムを書いていると、複数のCソースを手動でリンクすることになりますが、果たしてリンク後に本当に別ファイルの関数を呼べているのか不安になります。
-そこで今回は複数のCソースから同一の関数を呼び出し、それぞれ同じアドレスを指せているかを確認します。
+Bare-metal C development often involves manually linking multiple source files. This experiment checks whether a call resolves to a function defined in another file.
+Two C source files call the same function. The disassembly shows whether both calls target the same address.
 
-# ソース
+# Source code
 
 ```main1.c
 #include "func.h"
@@ -32,15 +32,15 @@ void foo(void);
 #include "func.h"
 
 void foo(void) {
-    asm volatile("nop");  // 適当な処理
+    asm volatile("nop");  // Placeholder instruction
 }
 ```
 
 ```linker.ld
-ENTRY(main1) # 実行開始する関数
+ENTRY(main1) # Entry point
 
 SECTIONS {
-    /* 0x8000〜の領域に読み込む想定 */
+    /* The program is loaded at 0x8000. */
     . = 0x8000;
 
     .text : {
@@ -70,7 +70,7 @@ SECTIONS {
 ```
 
 
-# コンパイル及び逆アセンブル
+# Compilation and disassembly
 
 ```cmp.sh
 # chmod +x cmp.sh
@@ -86,7 +86,7 @@ objdump -D -b binary -m i386 -M intel kernel.bin
 ```bash
 test@test-fujitsu:~/kaihatsu/ctoasm$ ./cmp.sh
 
-kernel.bin：     文件格式 binary
+kernel.bin:     file format binary
 
 
 Disassembly of section .data:
@@ -115,37 +115,37 @@ Disassembly of section .data:
 test@test-fujitsu:~/kaihatsu/ctoasm$ 
 ```
 
-# 考察
-`call   0x24`が二つあることから、main1()及びmain2()の両方からfoo()関数を指定出来ていることが分かります。
+# Analysis
+The two `call   0x24` instructions show that both main1() and main2() call foo().
 
-# `call   0x24`の機械語が違う訳
+# Why the two `call   0x24` instructions have different encodings
 
-`call`の機械語形式
-`xx xx xx xx`は次の命令から呼び出す関数までの**相対的な**距離
+Machine-code format for `call`
+`xx xx xx xx` is the **relative** distance from the next instruction to the target function.
 
 ```
 E8 xx xx xx xx
 ```
 
-foo()の開始アドレスは0x24=36
+The starting address of foo() is 0x24=36.
 ```
   24:	55                   	push   ebp
 ```
 
-1個目
+First call
 ```
    6:	e8 19 00 00 00       	call   0x24
 ```
-0x19=25、call自身の命令長=5
+Instruction address = 0x19=25. CALL instruction length = 5.
 6+5+25=36
 
 
-2個目
+Second call
 ```
   18:	e8 07 00 00 00       	call   0x24
 ```
 0x18=24
-0x07=7、call自身の命令長=5
+Instruction address = 0x07=7. CALL instruction length = 5.
 7+5+24=36
 
 

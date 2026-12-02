@@ -9,14 +9,14 @@ int main(int argc, char **argv){
     
     uint8_t buf[4096];
 
-    // ファイルを開く
+    // Open the file.
     int fd = open(argv[1]);
     if(fd < 0){
         write("open error\n");
         return -1;
     }
 
-    // 読み込み
+    // Read the file.
     int n = read(fd, buf, sizeof(buf));
     if(n < 0){
         write("read error\n");
@@ -24,10 +24,10 @@ int main(int argc, char **argv){
         return -1;
     }
 
-    // 表示
+    // Print the contents.
     write((char*)buf);
 
-    // 閉じる
+    // Close the file.
     close(fd);
 
     return 0;

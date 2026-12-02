@@ -2,14 +2,14 @@ bits 16
 
 vbe_init:
 
-    ; VBE対応しているか
+    ; Check for VBE support.
     mov ax, 0x4F00
     mov di, controllerinfo
     int 0x10
     cmp ax, 0x004F
     jne no_vbe
     
-    ; VBEの情報をBIOSに聞く
+    ; Request VBE information from the BIOS.
     mov ax, 0x4F01
     mov cx, 0x114 ; 800x600 16bpp
     mov di, modeinfo
@@ -24,7 +24,7 @@ vbe_init:
     cmp ax, 0x004F
     jne no_vbe
 
-    ; vbe_infoへVBE情報構造体のアドレスを置く
+    ; Store the address of the VBE information structure in vbe_info.
     mov eax, modeinfo
     mov [vbe_info], eax
 

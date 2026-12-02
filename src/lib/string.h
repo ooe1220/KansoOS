@@ -3,13 +3,13 @@
 
 #include "lib/stdint.h"   // size_t 
 
-/* 文字列長取得 */
+/* Get the string length. */
 size_t strlen(const char *s);
 
-/* 文字列コピー */
+/* Copy a string. */
 char *strcpy(char *dst, const char *src);
 
-/* 文字列連結 */
+/* Concatenate strings. */
 char *strcat(char *dst, const char *src);
 
 int strcmp(const char *s1, const char *s2);
