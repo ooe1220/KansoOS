@@ -1,0 +1,34 @@
+BITS 16
+
+    ; 8086の場合は起動しない    
+
+is_8086:
+    pusha
+
+    call is8086
+    je not_8086
+    jne is_8086
+
+is_8086:
+    mov si, msg_unsupported
+    call print_string
+hang:
+    cli
+    hlt
+    jmp hang
+    
+not_8086: ; 8086で無かったらOSを起動する
+    mov si, msg_cpu_ok
+    call print_string
+
+    popa
+    ret
+
+is8086:
+    push sp          ; 8086系なら「SP-2 した値」が積まれる
+    pop  bx
+    cmp  bx, sp      ; 一致すれば8086ではない
+    ret
+
+msg_unsupported db "8086/8088 CPU is not supported.", 0x0D, 0x0A, 0
+msg_cpu_ok      db "CPU check passed. Continuing...", 0x0D, 0x0A, 0

@@ -21,44 +21,34 @@ static inline void cpuid_raw(uint32_t leaf,
 void get_cpu_name(char* buf)
 {
     uint32_t a, b, c, d;
-    unsigned int maxext;
-    cpuid_raw(0x80000000, &maxext, &b, &c, &d);
-    if (maxext < 0x80000004)
-        goto fail;          /* 486 / PentiumIII 系はここで抜ける */
 
-    register char* _buf asm("edi") = buf;
+    // 実行中のCPUIDが対応している最大leafを調べる
+    cpuid_raw(0x80000000, &a, &b, &c, &d);
+    if (a < 0x80000004){ // CPU名称に対応していない場合は抜ける
+        strcpy(buf, "CPU unknown (<=486?)");
+        return;
+    }          
 
-    asm volatile (
-        "movl $0x80000002, %%eax\n\t"
-        "cpuid\n\t"
-        "movl %%eax,  0(%%edi)\n\t"
-        "movl %%ebx,  4(%%edi)\n\t"
-        "movl %%ecx,  8(%%edi)\n\t"
-        "movl %%edx, 12(%%edi)\n\t"
+    cpuid_raw(0x80000002, &a,&b,&c,&d);
+    ((uint32_t *)buf)[0] = a; // 32ビットずつ書き込む、キャストが無いと8bitより上が切り捨てられる
+    ((uint32_t *)buf)[1] = b;
+    ((uint32_t *)buf)[2] = c;
+    ((uint32_t *)buf)[3] = d;
 
-        "movl $0x80000003, %%eax\n\t"
-        "cpuid\n\t"
-        "movl %%eax, 16(%%edi)\n\t"
-        "movl %%ebx, 20(%%edi)\n\t"
-        "movl %%ecx, 24(%%edi)\n\t"
-        "movl %%edx, 28(%%edi)\n\t"
+    cpuid_raw(0x80000003, &a,&b,&c,&d);
+    ((uint32_t *)buf)[4] = a;
+    ((uint32_t *)buf)[5] = b;
+    ((uint32_t *)buf)[6] = c;
+    ((uint32_t *)buf)[7] = d;
 
-        "movl $0x80000004, %%eax\n\t"
-        "cpuid\n\t"
-        "movl %%eax, 32(%%edi)\n\t"
-        "movl %%ebx, 36(%%edi)\n\t"
-        "movl %%ecx, 40(%%edi)\n\t"
-        "movl %%edx, 44(%%edi)\n\t"
-        :
-        :
-        : "%eax", "%ebx", "%ecx", "%edx", "memory"
-    );
+    cpuid_raw(0x80000004, &a,&b,&c,&d);
+    ((uint32_t *)buf)[8] = a;
+    ((uint32_t *)buf)[9] = b;
+    ((uint32_t *)buf)[10]= c;
+    ((uint32_t *)buf)[11]= d;
 
     buf[47] = '\0';
-    return;
-
-fail:
-    strcpy(buf, "CPU unknown (<=486?)");
+    return;    
 }
 
 void cpu_cache_disable(void)

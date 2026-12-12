@@ -66,7 +66,7 @@ rm_seg:
     and eax, 0xFFFFFFFE
     mov cr0, eax
     
-    ; CS = 0として16bitモードへ突入
+    ; CS = 0として16bitモードへ突入 CS=0にできない位置に置くと破綻するので改善予定
     jmp 0:real_mode
 
 real_mode:
@@ -84,6 +84,7 @@ real_mode:
 
     mov eax,  [pm_return_eip32]
 
+    ; 32ビットのアドレスをCS:IPへ戻しているがこの方法だとCSが0になってしまうから改善予定
     mov edx, eax
     and dx, 0x0F                 ; IP = 下位4bit（剰余）
     shr eax, 4                   ; CS = 上位側（÷16）

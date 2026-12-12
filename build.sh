@@ -300,9 +300,6 @@ mcopy build/test.txt x:TEST.TXT
 
 mmd x:SUB
 
-# qemu-system-i386 -hda build/fat16.img  -monitor stdio
-# qemu-system-i386   -bios build/mybios.bin   -drive file=build/fat16.img,format=raw,if=ide,index=0   -serial stdio   -machine isapc   -vga std
-
 # ---CD起動用のISO生成----------------------------------------------------------------
 
 nasm -f bin src/boot/cdboot.asm -o build/cdboot.bin
@@ -323,11 +320,3 @@ cp build/test.txt  build/iso_root/
   -no-emul-boot \
   -boot-load-size 4 \
   build/iso_root
-
-# qemu-system-i386 -m 64M  -enable-kvm -cpu qemu32,+pse -device ide-cd,bus=ide.0,unit=0 -cdrom build/os.iso -boot d -serial stdio
-# -serial stdio
-
-# kernel.cのLBAを探す ファイル増えたら変わる　今後はブートローダ内で探すように改良予定
-# isoinfo -l -i build/os.iso | grep KERNEL
-# isoinfo -l -i build/os.iso | grep STAGE2
-# dd if=build/os.iso bs=2048 skip=37 count=32 | cmp - build/kernel.bin && echo OK

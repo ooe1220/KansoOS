@@ -17,6 +17,8 @@ real_start:
     mov es, ax
     mov si, 0x7C00
 
+    ;call is_8086
+
     push dx
     mov si, msg_loaded
     call print_string
@@ -96,6 +98,8 @@ hang_hlt:
 msg_loaded db "[VBR] Execution started at 0x0000:0x7C00", 0x0D, 0x0A, 0
 msg_noext db "INT 13h extensions (AH=42h) not supported", 0x0D, 0x0A, 0
 error_msg db "Failed to load KERNEL.BIN / POST.BIN", 0x0D, 0x0A, 0
+
+;%include "src/boot/cpu_filter.asm" 
 
 ; 何からOSを起動したかを記憶(ファイルシステムの初期マウントに使用)
 times 0x1FD-($-$$) db 0   ; 0x1FD (509) まで0埋め

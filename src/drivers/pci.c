@@ -18,11 +18,11 @@ static const struct pci_dev_ent {
     { 0x8086, 0x7111, "82371AB/EB/MB PIIX4 IDE"        },
     { 0x8086, 0x7112, "82371AB/EB/MB PIIX4 USB"        },
 
-    { 0x8086, 0x2448, "82801BA (ICH2) SATA/RAID"       },
+    { 0x8086, 0x2448, "82801BA (ICH2) PCI-to-PCI Bridge" },
     { 0x8086, 0x244a, "82801BAM (ICH2-M) IDE"         },
     { 0x8086, 0x244b, "82801BA (ICH2) IDE"            },
 
-    { 0x8086, 0x24c2, "82801DB/DBL PRO/1000 Ethernet" },
+    { 0x8086, 0x24c2, "82801DB (ICH4) PRO/100 VE Ethernet" },
     { 0x8086, 0x24c4, "82801DB (ICH4) IDE"            },
     { 0x8086, 0x24c5, "82801DB (ICH4) AC\'97 Audio"   },
     { 0x8086, 0x24c7, "82801DB (ICH4) SMBus"          },
@@ -30,7 +30,7 @@ static const struct pci_dev_ent {
     { 0x8086, 0x24cc, "82801DBM (ICH4-M) IDE"         },
     { 0x8086, 0x24cd, "82801DBM (ICH4-M) SMBus"       },
 
-    { 0x8086, 0x3580, "6300ESB PATA/SATA IDE"         },
+    { 0x8086, 0x3580, "6300ESB PATA IDE" },
     { 0x8086, 0x3582, "6300ESB SATA AHCI"             },
     { 0x8086, 0x3584, "6300ESB SATA Storage"          },
     { 0x0000, 0x0000, NULL }                        /* 終端 */

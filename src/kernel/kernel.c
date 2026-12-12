@@ -61,6 +61,16 @@ __attribute__((noreturn)) void kernel_main() { // noreturn付加し、stack片�
     kputs("System call handler (int 0x80) registered\n");
     
     // timer_init(); // 実機では確率で例外13が起きる。タイマは廃止する方向。
+
+
+    /*
+    uint64_t msr;
+    asm volatile ("rdmsr" : "=A"(msr) : "c"(0x19C));
+    int digital = (msr >> 16) & 0x7F;
+    int tjmax = 100; // Pentium M推定（機種依存）
+    int temp = tjmax - digital;
+    debug_printf("temp = %d deg C\n", temp);
+    */
     
     asm volatile("sti");  // 割り込みを有効にする(PIC初期化しないと割り込みが常時発生)
     

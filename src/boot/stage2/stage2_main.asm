@@ -90,5 +90,10 @@ error_msg db "FVBE Error", 0x0D, 0x0A, 0
 controllerinfo: times 0x100 db 0 ; こちらは使わないが受け皿
 modeinfo: times 0x100 db 0
 
+
+; ---- 32KB ここからはカーネルから呼ばれる処理を置く ----
+times 0x8000 - ($ - $$) db 0
+
+
 ; ---- 64KBに合わす----
 times 0x10000 - ($ - $$) db 0
