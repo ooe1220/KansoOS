@@ -11,11 +11,22 @@ static inline void cpuid_raw(uint32_t leaf,
         : "a"(leaf)
     );
 }
+/*
+	cpuid	
+	mov	esi, eax	# tmp98, tmp98
+	mov	eax, DWORD PTR [ebp+12]	# tmp99, a
+	mov	DWORD PTR [eax], esi	# *a_2(D), tmp98
+	mov	eax, DWORD PTR [ebp+16]	# tmp101, b
+	mov	DWORD PTR [eax], ebx	# *b_3(D), tmp100
+	mov	eax, DWORD PTR [ebp+20]	# tmp103, c
+	mov	DWORD PTR [eax], ecx	# *c_4(D), tmp102
+	mov	eax, DWORD PTR [ebp+24]	# tmp105, d
+	mov	DWORD PTR [eax], edx	# *d_5(D), tmp104
+*/
 
 /*
  * CPU名を取得する関数
  * char* buf(32ビット) は取得したCPU名を格納するバッファの先頭アドレス
- * CPUが返す文字列をedi経由でバッファに格納する
  * 呼出側でchar xxxxx[48];のバッファを用意する必要がある
 */
 void get_cpu_name(char* buf)
