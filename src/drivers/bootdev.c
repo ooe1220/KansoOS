@@ -6,6 +6,7 @@
 #include "../lib/stddef.h"       // NULL のため
 #include "../lib/stdint.h"
 #include "../lib/memmap.h"
+#include "kernel/boot_info.h"
 
 #define ROOTDEV_SIG_OFF 0x1FD
 #define ROOTDEV_HDD     'H'
@@ -20,7 +21,10 @@ extern block_dev_t atapi_blkdev;
 /* VBR の sig を見て種別を決める（一度だけ判定） */
 bootdev_type_t bootdev_type(void)
 {
-    const uint8_t sig = *(const uint8_t *)(BOOTLOADER_ADDR + ROOTDEV_SIG_OFF);
+    //const uint8_t sig = *(const uint8_t *)(BOOTLOADER_ADDR + ROOTDEV_SIG_OFF);
+
+    boot_info_t* boot_info = (boot_info_t*)(*(uint32_t*)0x800A);
+    const uint8_t sig = boot_info->boot_media;
    
     switch (sig) {
     case ROOTDEV_CD:

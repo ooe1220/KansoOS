@@ -14,6 +14,7 @@
 #include "debug/debug_print.h"
 #include "fs/fs_mount.h" 
 #include "kernel/shell.h"
+#include "kernel/boot_info.h"
 
 __attribute__((noreturn)) void kernel_main() { // noreturn付加し、stack片付けとretが生成されないようにする
 
@@ -40,6 +41,23 @@ __attribute__((noreturn)) void kernel_main() { // noreturn付加し、stack片�
     kputs("       "); kputs(boot_time); kputs(" (UTC)\n");
 
     kputs("VBE initialized\n");
+
+    //////////////////検証中、起動構造体
+boot_info_t* boot_info = (boot_info_t*)(*(uint32_t*)0x800A);
+
+kprintf("boot=%x\n", (uint32_t)boot_info);
+kprintf("magic=%x\n", boot_info->magic);
+
+if (boot_info->magic == 0x424F4F54) {
+    kputs("boot_media= ");kputc(boot_info->boot_media);kputs("\n");
+    kprintf("video=%x\n", (uint32_t)boot_info->video);
+    kprintf("vram=%x\n", boot_info->video->vram_addr);
+    kprintf("x_res=%u\n", boot_info->video->x_res);
+    kprintf("y_res=%u\n", boot_info->video->y_res);
+    kprintf("pitch=%u\n", boot_info->video->pitch);
+    kprintf("bpp=%u\n", boot_info->video->bpp);
+}
+    //////////////////
     
     show_penguin();// shell画面左上にペンギン画像を表示
     
@@ -62,16 +80,6 @@ __attribute__((noreturn)) void kernel_main() { // noreturn付加し、stack片�
     
     // timer_init(); // 実機では確率で例外13が起きる。タイマは廃止する方向。
 
-
-    /*
-    uint64_t msr;
-    asm volatile ("rdmsr" : "=A"(msr) : "c"(0x19C));
-    int digital = (msr >> 16) & 0x7F;
-    int tjmax = 100; // Pentium M推定（機種依存）
-    int temp = tjmax - digital;
-    debug_printf("temp = %d deg C\n", temp);
-    */
-    
     asm volatile("sti");  // 割り込みを有効にする(PIC初期化しないと割り込みが常時発生)
     
     while(1){
