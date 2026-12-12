@@ -2,7 +2,6 @@
 #include "block.h"      /* ata_blkdev */
 #include "ata.h"
 #include "atapi.h"
-/* #include "atapi.h" */    /* CD 対応できたら atapi_cd_blkdev */
 #include "../lib/stddef.h"       // NULL のため
 #include "../lib/stdint.h"
 #include "../lib/memmap.h"
@@ -23,7 +22,7 @@ bootdev_type_t bootdev_type(void)
 {
     //const uint8_t sig = *(const uint8_t *)(BOOTLOADER_ADDR + ROOTDEV_SIG_OFF);
 
-    boot_info_t* boot_info = (boot_info_t*)(*(uint32_t*)0x800A);
+    boot_info_t* boot_info = (boot_info_t*)(*(uint32_t*)BOOT_INFO_PTR_ADDR);
     const uint8_t sig = boot_info->boot_media;
    
     switch (sig) {

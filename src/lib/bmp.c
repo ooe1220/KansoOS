@@ -1,5 +1,6 @@
 #include "./kernel/penguin_bmp.h"
 #include "kernel/boot_info.h"
+#include "lib/memmap.h"
 
 /* ---------------------------------------------------------
  * RGB888 (BGR順バイト列) → RGB565
@@ -38,7 +39,7 @@ static int parse_bmp_header(const uint8_t *bmp_data,
  * --------------------------------------------------------- */
 void draw_bmp(int dest_x, int dest_y, const uint8_t *bmp_data) {
 
-    boot_info_t* boot_info = (boot_info_t*)(*(uint32_t*)0x800A);
+    boot_info_t* boot_info = (boot_info_t*)(*(uint32_t*)BOOT_INFO_PTR_ADDR);
     if (!bmp_data || !boot_info->video) return;
     uint16_t *fb_base  = (uint16_t *)boot_info->video->vram_addr;
     uint32_t pitch  = boot_info->video->pitch;
@@ -73,7 +74,7 @@ void draw_bmp(int dest_x, int dest_y, const uint8_t *bmp_data) {
  * --------------------------------------------------------- */
 void draw_bmp_scaled(int dest_x, int dest_y, const uint8_t *bmp_data, int scale) {
 
-    boot_info_t* boot_info = (boot_info_t*)(*(uint32_t*)0x800A);
+    boot_info_t* boot_info = (boot_info_t*)(*(uint32_t*)BOOT_INFO_PTR_ADDR);
     if (!bmp_data || !boot_info->video) return;
     uint16_t *fb_base  = (uint16_t *)boot_info->video->vram_addr;
     uint32_t pitch  = boot_info->video->pitch;
@@ -113,7 +114,7 @@ void draw_bmp_scaled(int dest_x, int dest_y, const uint8_t *bmp_data, int scale)
  * 起動画像表示
  * --------------------------------------------------------- */
 void show_boot_logo(void) {
-    boot_info_t* boot_info = (boot_info_t*)(*(uint32_t*)0x800A);
+    boot_info_t* boot_info = (boot_info_t*)(*(uint32_t*)BOOT_INFO_PTR_ADDR);
     if (!boot_info->video) return;
     int w = boot_info->video->x_res;
     int h = boot_info->video->y_res;

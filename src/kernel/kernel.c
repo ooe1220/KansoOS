@@ -8,6 +8,7 @@
 #include "drivers/cmos.h"
 #include "lib/stdint.h"
 #include "lib/bmp.h"
+#include "lib/memmap.h"
 #include "mem.h"
 #include "x86/cpu.h"
 #include "debug/serial.h"
@@ -40,22 +41,18 @@ __attribute__((noreturn)) void kernel_main() { // noreturn付加し、stack片�
     kputs("       "); kputs(cpuname); kputs("\n");
     kputs("       "); kputs(boot_time); kputs(" (UTC)\n");
 
-    //////////////////検証中、起動構造体
-boot_info_t* boot_info = (boot_info_t*)(*(uint32_t*)0x800A);
-
-kprintf("boot=%x\n", (uint32_t)boot_info);
-kprintf("magic=%x\n", boot_info->magic);
-
-if (boot_info->magic == 0x424F4F54) {
-    kputs("boot_media= ");kputc(boot_info->boot_media);kputs("\n");
-    kprintf("video=%x\n", (uint32_t)boot_info->video);
-    kprintf("vram=%x\n", boot_info->video->vram_addr);
-    kprintf("x_res=%u\n", boot_info->video->x_res);
-    kprintf("y_res=%u\n", boot_info->video->y_res);
-    kprintf("pitch=%u\n", boot_info->video->pitch);
-    kprintf("bpp=%u\n", boot_info->video->bpp);
-}
-    //////////////////
+    boot_info_t* boot_info = (boot_info_t*)(*(uint32_t*)BOOT_INFO_PTR_ADDR);
+    kprintf("Boot info structure: ");
+    kprintf("boot=0x%x ", (uint32_t)boot_info);
+    if (boot_info->magic == 0x424F4F54) {
+        kputs("boot_media= ");kputc(boot_info->boot_media);kputs("\n");
+        kprintf("video=0x%x ", (uint32_t)boot_info->video);
+        kprintf("vram=%x ", boot_info->video->vram_addr);
+        kprintf("x_res=%u ", boot_info->video->x_res);
+        kprintf("y_res=%u ", boot_info->video->y_res);
+        kprintf("pitch=%u ", boot_info->video->pitch);
+        kprintf("bpp=%u\n", boot_info->video->bpp);
+    }
     
     show_penguin();// shell画面左上にペンギン画像を表示
     

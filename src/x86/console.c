@@ -38,8 +38,8 @@ static char text_buf[ROWS][COLS];
 void console_init(void) {
     cx = 0;
     cy = 0;
-    vbe_video_init();
-    vbe_clear(BG_COLOR);
+    video_init();
+    video_clear(BG_COLOR);
 
     for (int y = 0; y < ROWS; y++)
         for (int x = 0; x < COLS; x++)
@@ -76,7 +76,7 @@ static void scroll(void) {
     memset(text_buf[ROWS - 1], ' ', COLS);
 
     // 画面全体を背景色でクリア
-    vbe_clear(BG_COLOR);
+    video_clear(BG_COLOR);
 
     // text_buf の内容を VRAM に描画し直す
     for (int y = 0; y < ROWS; y++) {
@@ -143,7 +143,7 @@ void kputs(const char *s) {
  * 画面クリア
  * --------------------------------------------------------- */
 void console_clear(void) {
-    vbe_clear(BG_COLOR);
+    video_clear(BG_COLOR);
     cx = 0;
     cy = 0;
 

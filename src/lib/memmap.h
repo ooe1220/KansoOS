@@ -3,6 +3,8 @@
 
 #define BOOTLOADER_ADDR     0x7C00u   /* ブートセクタ(512B)。CDブートは2048Bで0x8000を侵食 */
 #define KERNEL_TMP_ADDR    0x8000u   /* kernel.bin一時置き場 */
+#define BOOT_INFO_PTR_ADDR  0x8002U
+
 #define KERNEL_LOAD_ADDR    0x200000u   /* kernel.bin読み込み位置 */
 
 #define USER_PROG_ADDR      0x600000u /* ユーザプログラム */

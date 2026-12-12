@@ -24,10 +24,6 @@ vbe_init:
     cmp ax, 0x004F
     jne no_vbe
 
-    ; vbe_infoへVBE情報構造体のアドレスを置く (ここは廃止予定)
-    mov eax, vbe_mi
-    mov [vbe_info], eax
-
     ret
 
 no_vbe:

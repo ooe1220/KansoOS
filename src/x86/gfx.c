@@ -1,5 +1,6 @@
 #include "../lib/stdint.h"
 #include "kernel/boot_info.h"
+#include "lib/memmap.h"
 
 /* ユーザ側 gfx.h の struct gfx_buf と「並びだけ」合わせる。
    カーネルは gfx.h を include しない
@@ -22,7 +23,7 @@ int gfx_do_flip(const void *arg)
     uint32_t rs = (uint32_t)w * 2;        /* 1行バイト数 = width * 2 */
 
     /* VRAM の先頭と pitch は VBE 構造体から取る */
-    boot_info_t* boot_info = (boot_info_t*)(*(uint32_t*)0x800A);
+    boot_info_t* boot_info = (boot_info_t*)(*(uint32_t*)BOOT_INFO_PTR_ADDR);
     if (!boot_info) return -1;
     uint8_t *vram = (uint8_t *)boot_info->video->vram_addr;
     uint32_t vram_pitch  = (uint32_t)boot_info->video->pitch;

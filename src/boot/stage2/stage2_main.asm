@@ -15,9 +15,8 @@ bits 16
 org 0x8000 ;  0x0800:0x0000 に読み込まれている前提（VBR/CDBOOTがここへ読み込む)
 
     jmp start
-    vbe_info: dd 0 ; modeinfoの先頭アドレス 後続のカーネル(C言語)より参照する
-    expected_sum:   dd 0x00000000 ; kernel.binのチェックサム値。ビルドスクリプトから入れる
     boot_info_ptr:    dd 0
+    expected_sum:   dd 0x00000000 ; kernel.binのチェックサム値。ビルドスクリプトから入れる
 
 align 4  ; jmp からstartとの間にdd一個だと動くが、dd2つ置くならこれを入れないとその後正常に動作しなくなる。
 start:

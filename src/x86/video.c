@@ -4,6 +4,7 @@
 #include "fontdata.h"
 #include "debug/debug_print.h"
 #include "kernel/boot_info.h"
+#include "lib/memmap.h"
 
 // RGB565採用
 static uint16_t *fb_base = NULL;   // 16bpp 固定（1ピクセル = 2バイト）
@@ -16,9 +17,9 @@ static uint16_t *backbuf   = NULL; // 裏画面（一旦ユーザ描画専用）
 /* ---------------------------------------------------------
  * VBE 初期化
  * --------------------------------------------------------- */
-void vbe_video_init(void)
+void video_init(void)
 {
-    boot_info_t* boot_info = (boot_info_t*)(*(uint32_t*)0x800A);
+    boot_info_t* boot_info = (boot_info_t*)(*(uint32_t*)BOOT_INFO_PTR_ADDR);
     if (!boot_info->video) return;
 
     fb_base   = (uint16_t *)boot_info->video->vram_addr;
@@ -26,7 +27,7 @@ void vbe_video_init(void)
     fb_width  = boot_info->video->x_res;
     fb_height = boot_info->video->y_res;
 
-    vbe_clear(0x0000); /* 黒 */
+    video_clear(0x0000); /* 黒 */
 }
 
 /* ---------------------------------------------------------
@@ -34,7 +35,7 @@ void vbe_video_init(void)
  *
  * color : RGB565 の 16bit値
  * --------------------------------------------------------- */
-void vbe_clear(uint16_t color)
+void video_clear(uint16_t color)
 {
     if (!fb_base) return;
 
