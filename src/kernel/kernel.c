@@ -1,5 +1,5 @@
 #include "x86/idt.h"
-#include "x86/vbe.h"
+#include "x86/video.h"
 #include "x86/console.h"
 #include "x86/timer.h"
 #include "x86/panic.h"
@@ -39,8 +39,6 @@ __attribute__((noreturn)) void kernel_main() { // noreturn付加し、stack片�
     kputs("       KansoOS           \n");
     kputs("       "); kputs(cpuname); kputs("\n");
     kputs("       "); kputs(boot_time); kputs(" (UTC)\n");
-
-    kputs("VBE initialized\n");
 
     //////////////////検証中、起動構造体
 boot_info_t* boot_info = (boot_info_t*)(*(uint32_t*)0x800A);

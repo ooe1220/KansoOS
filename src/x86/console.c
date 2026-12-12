@@ -1,5 +1,5 @@
 #include "console.h"
-#include "vbe.h"
+#include "video.h"
 #include "string.h"
 #include "timer.h"
 #include "./lib/itoa.h"

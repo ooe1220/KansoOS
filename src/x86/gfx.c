@@ -1,5 +1,5 @@
 #include "../lib/stdint.h"
-#include "vbe.h"    /* vbe_mode_info_t *vbe を使う */
+#include "kernel/boot_info.h"
 
 /* ユーザ側 gfx.h の struct gfx_buf と「並びだけ」合わせる。
    カーネルは gfx.h を include しない
@@ -13,7 +13,7 @@ typedef struct {
 int gfx_do_flip(const void *arg)
 {
     const gfx_buf_t *b = (const gfx_buf_t *)arg;
-    if (!b || !vbe) return -1;
+    if (!b) return -1;
 
     /* ピクセル列の先頭（raw 16bpp、ヘッダなしなので base そのもの） */
     const uint8_t *src = (const uint8_t *)b->base;
@@ -22,8 +22,10 @@ int gfx_do_flip(const void *arg)
     uint32_t rs = (uint32_t)w * 2;        /* 1行バイト数 = width * 2 */
 
     /* VRAM の先頭と pitch は VBE 構造体から取る */
-    uint8_t *vram = (uint8_t *)vbe->vram_addr;
-    uint32_t vram_pitch = (uint32_t)vbe->lfb_pitch;
+    boot_info_t* boot_info = (boot_info_t*)(*(uint32_t*)0x800A);
+    if (!boot_info) return -1;
+    uint8_t *vram = (uint8_t *)boot_info->video->vram_addr;
+    uint32_t vram_pitch  = (uint32_t)boot_info->video->pitch;
 
 /*
     for (int y = 0; y < h; y++) {

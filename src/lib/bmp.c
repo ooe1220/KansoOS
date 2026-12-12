@@ -1,5 +1,5 @@
 #include "./kernel/penguin_bmp.h"
-#include "./x86/vbe.h"
+#include "kernel/boot_info.h"
 
 /* ---------------------------------------------------------
  * RGB888 (BGR順バイト列) → RGB565
@@ -37,11 +37,13 @@ static int parse_bmp_header(const uint8_t *bmp_data,
  * BMP を (dest_x, dest_y) に 1:1 描画（16bpp）
  * --------------------------------------------------------- */
 void draw_bmp(int dest_x, int dest_y, const uint8_t *bmp_data) {
-    if (!bmp_data || !vbe) return;
 
-    uint16_t *fb_base = (uint16_t *)(uintptr_t)vbe->vram_addr;
-    uint32_t pitch = vbe->lfb_pitch;
-    uint32_t sw = vbe->x_res, sh = vbe->y_res;
+    boot_info_t* boot_info = (boot_info_t*)(*(uint32_t*)0x800A);
+    if (!bmp_data || !boot_info->video) return;
+    uint16_t *fb_base  = (uint16_t *)boot_info->video->vram_addr;
+    uint32_t pitch  = boot_info->video->pitch;
+    uint32_t sw  = boot_info->video->x_res;
+    uint32_t sh = boot_info->video->y_res;
 
     int w, h, row_bytes;
     const uint8_t *pixels;
@@ -70,11 +72,13 @@ void draw_bmp(int dest_x, int dest_y, const uint8_t *bmp_data) {
  * BMP を (dest_x, dest_y) に scale 倍して描画（16bpp）
  * --------------------------------------------------------- */
 void draw_bmp_scaled(int dest_x, int dest_y, const uint8_t *bmp_data, int scale) {
-    if (!bmp_data || !vbe) return;
 
-    uint16_t *fb_base = (uint16_t *)(uintptr_t)vbe->vram_addr;
-    uint32_t pitch = vbe->lfb_pitch;
-    uint32_t sw = vbe->x_res, sh = vbe->y_res;
+    boot_info_t* boot_info = (boot_info_t*)(*(uint32_t*)0x800A);
+    if (!bmp_data || !boot_info->video) return;
+    uint16_t *fb_base  = (uint16_t *)boot_info->video->vram_addr;
+    uint32_t pitch  = boot_info->video->pitch;
+    uint32_t sw  = boot_info->video->x_res;
+    uint32_t sh = boot_info->video->y_res;
 
     int w, h, row_bytes;
     const uint8_t *pixels;
@@ -109,8 +113,11 @@ void draw_bmp_scaled(int dest_x, int dest_y, const uint8_t *bmp_data, int scale)
  * 起動画像表示
  * --------------------------------------------------------- */
 void show_boot_logo(void) {
-    if (!vbe) return;
-    int w = vbe->x_res, h = vbe->y_res;
+    boot_info_t* boot_info = (boot_info_t*)(*(uint32_t*)0x800A);
+    if (!boot_info->video) return;
+    int w = boot_info->video->x_res;
+    int h = boot_info->video->y_res;
+
     draw_bmp_scaled((w - 80)/2 - 150, (h - 80)/2 - 150,
                     src_kernel_penguin_bmp, 8);
 }

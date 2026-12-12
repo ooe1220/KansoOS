@@ -119,9 +119,9 @@ $CF   -O0 -c src/fs/fs_file.c -o build/fs_file.o
 $ASM  -O0 src/fs/fs_file.c -o build/disasm/fs/fs_file_O0.asm
 $ASM  -O2 src/fs/fs_file.c -o build/disasm/fs/fs_file_O2.asm
 
-$CF   -O0 -c src/x86/vbe.c -o build/vbe.o
-$ASM  -O0 src/x86/vbe.c -o build/disasm/x86/vbe_O0.asm
-$ASM  -O2 src/x86/vbe.c -o build/disasm/x86/vbe_O2.asm
+$CF   -O0 -c src/x86/video.c -o build/video.o
+$ASM  -O0 src/x86/video.c -o build/disasm/x86/video_O0.asm
+$ASM  -O2 src/x86/video.c -o build/disasm/x86/video_O2.asm
 
 $CF   -O0 -c src/x86/gfx.c -o build/gfx.o
 $ASM  -O0 src/x86/gfx.c -o build/disasm/x86/gfx_O0.asm
@@ -202,7 +202,7 @@ ld -m elf_i386 -T src/linker.ld -o build/kernel.elf \
   build/iso9660.o \
   build/fs_file.o \
   build/cpu.o \
-  build/vbe.o \
+  build/video.o \
   build/gfx.o \
   build/font_8x16.o \
   build/pit.o \
