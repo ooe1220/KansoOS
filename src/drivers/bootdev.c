@@ -20,9 +20,7 @@ extern block_dev_t atapi_blkdev;
 /* VBR の sig を見て種別を決める（一度だけ判定） */
 bootdev_type_t bootdev_type(void)
 {
-    //const uint8_t sig = *(const uint8_t *)(BOOTLOADER_ADDR + ROOTDEV_SIG_OFF);
-
-    boot_info_t* boot_info = (boot_info_t*)(*(uint32_t*)BOOT_INFO_PTR_ADDR);
+    const boot_info_t* boot_info = boot_info_get();
     const uint8_t sig = boot_info->boot_media;
    
     switch (sig) {

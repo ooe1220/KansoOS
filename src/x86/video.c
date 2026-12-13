@@ -19,7 +19,7 @@ static uint16_t *backbuf   = NULL; // 裏画面（一旦ユーザ描画専用）
  * --------------------------------------------------------- */
 void video_init(void)
 {
-    boot_info_t* boot_info = (boot_info_t*)(*(uint32_t*)BOOT_INFO_PTR_ADDR);
+    const boot_info_t* boot_info = boot_info_get();
     if (!boot_info->video) return;
 
     fb_base   = (uint16_t *)boot_info->video->vram_addr;

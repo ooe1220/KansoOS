@@ -37,6 +37,10 @@ $CF   -O0 -c src/kernel/kernel_entry.S -o build/kernel_entry.o #  カーネル�
 $CF   -O2 -c src/kernel/kernel.c -o build/kernel.o
 $ASM  -O2 src/kernel/kernel.c -o build/disasm/kernel/kernel.asm
 
+$CF   -O2 -c src/kernel/boot_info.c -o build/boot_info.o
+$ASM  -O0 src/kernel/boot_info.c -o build/disasm/kernel/boot_info_O0.asm
+$ASM  -O2 src/kernel/boot_info.c -o build/disasm/kernel/boot_info_O2.asm
+
 $CF   -O2 -c src/kernel/command.c -o build/command.o
 $ASM  -O0 src/kernel/command.c -o build/disasm/kernel/command_O0.asm
 $ASM  -O2 src/kernel/command.c -o build/disasm/kernel/command_O2.asm
@@ -181,6 +185,7 @@ gcc -m32 -ffreestanding -fno-pic -fno-pie -c src/x86/syscall_entry.S -o build/sy
 ld -m elf_i386 -T src/linker.ld -o build/kernel.elf \
   build/kernel_entry.o \
   build/kernel.o \
+  build/boot_info.o \
   build/command.o \
   build/shell.o \
   build/cmos.o \

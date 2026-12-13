@@ -67,39 +67,8 @@ bits 16
     call real_to_prot;
 bits 32
 
-    ; カーネルへ渡すVIDEO構造体(カーネルからVBEを意識しない)
-fill_boot_video:
-    mov esi, vbe_mi
-    mov edi, boot_video
-
-    mov eax, [esi + VBE_MI_VRAM_ADDR]
-    mov [edi + BOOT_VIDEO_VRAM_ADDR], eax
-
-    movzx eax, word [esi + VBE_MI_XRES]
-    mov [edi + BOOT_VIDEO_XRES], ax
-
-    movzx eax, word [esi + VBE_MI_YRES]
-    mov [edi + BOOT_VIDEO_YRES], ax
-
-    movzx eax, word [esi + VBE_MI_LFB_PITCH]
-    mov [edi + BOOT_VIDEO_PITCH], ax
-
-    mov al, [esi + VBE_MI_BPP]
-    mov [edi + BOOT_VIDEO_BPP], al
-
-    mov byte [edi + BOOT_VIDEO_RESERVED], 0
-
-    ; 起動情報構造体
-    mov edi, boot_info
-    ;mov dword [edi + BOOT_INFO_MAGIC], 0x424F4F54
-
-    ; 起動媒体
-    mov al, [0x7C00 + 0x1FD]
-    mov [edi + BOOT_INFO_MEDIA], al
-
-    mov dword [boot_info + BOOT_INFO_VIDEO], boot_video
-
-    mov dword [boot_info_ptr], boot_info
+    ; カーネルへ渡す構造体を組み立て
+    call build_boot_info
 
     ; ここからkenelへ飛ぶ
     jmp KERNEL_LOAD_ADDR
@@ -114,23 +83,10 @@ fill_boot_video:
 %include "src/boot/stage2/vbe_init.asm" 
 %include "src/boot/stage2/lib.asm" 
 %include "src/boot/stage2/checksum.asm" 
+%include "src/boot/stage2/build_boot_info.asm"
 
 ;------------------------------------------------------DATA------------------------------------------------------
 msg_post_start db "Custom POST started", 0x0D, 0x0A, 0
-
-; ===== boot_info_t offsets =====
-; typedef struct {
-;     uint32_t magic;       // 認識用 ( 0x424F4F54 = "BOOT" )
-;     uint8_t boot_media;
-;     uint8_t reserved[3];
-;     boot_video_info_t* video;
-; } __attribute__((packed)) boot_info_t;
-BOOT_INFO_MAGIC       equ 0x00   ; uint32  "BOOT" = 0x424F4F54
-BOOT_INFO_MEDIA       equ 0x04   ; uint8   boot_media
-BOOT_INFO_RESERVED    equ 0x05   ; uint8[3]
-BOOT_INFO_VIDEO       equ 0x08   ; boot_video_info_t* (4byte境界)
-
-boot_info: times 0x100 db 0 
 
 ; ---- 32KB ここからはカーネルから呼ばれる処理を置く ----
 times 0x8000 - ($ - $$) db 0

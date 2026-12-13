@@ -19,6 +19,10 @@ typedef struct {
     boot_video_info_t* video;  // 画面表示用情報 (カーネルにVGA VBE等を意識させない)
 } __attribute__((packed)) boot_info_t;
 
+void boot_info_init(void);
+
+const boot_info_t* boot_info_get(void);
+
 #define BOOT_INFO_MAGIC_VALUE  0x424F4F54
 
 #endif

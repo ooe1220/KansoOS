@@ -21,13 +21,7 @@
 __attribute__((noreturn)) void kernel_main() { // noreturn付加し、stack片付けとretが生成されないようにする
 
     // 起動情報構造体の取得 失敗した場合はビープ音鳴らして停止
-    boot_info_t* boot_info = (boot_info_t*)(*(uint32_t*)BOOT_INFO_PTR_ADDR);
-    if (boot_info->magic != 0x424F4F54) {
-        beep_fatal();
-        asm volatile("cli");
-        asm volatile("hlt");
-        for (;;);
-    }
+    boot_info_init();
 
     // 起動時間取得
     char boot_time[20];
@@ -52,6 +46,7 @@ __attribute__((noreturn)) void kernel_main() { // noreturn付加し、stack片�
     kputs("       "); kputs(boot_time); kputs(" (UTC)\n");
 
     // 起動情報表示
+    const boot_info_t* boot_info = boot_info_get();
     kprintf("Boot info structure: ");
     kprintf("boot=0x%x ", (uint32_t)boot_info);
     kputs("boot_media= ");kputc(boot_info->boot_media);kputs("\n");
@@ -91,4 +86,3 @@ __attribute__((noreturn)) void kernel_main() { // noreturn付加し、stack片�
     }
     __builtin_unreachable();  // ここより下は生成されない
 }
-

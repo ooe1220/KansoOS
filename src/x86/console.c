@@ -152,8 +152,6 @@ void console_clear(void) {
             text_buf[y][x] = ' ';
 }
 
-
-
 void kprintf(const char* format, ...) {
     // 可変数引数
     char* arg_ptr = (char*)&format + sizeof(char*);
