@@ -91,7 +91,7 @@ fill_boot_video:
 
     ; 起動情報構造体
     mov edi, boot_info
-    mov dword [edi + BOOT_INFO_MAGIC], 0x424F4F54
+    ;mov dword [edi + BOOT_INFO_MAGIC], 0x424F4F54
 
     ; 起動媒体
     mov al, [0x7C00 + 0x1FD]

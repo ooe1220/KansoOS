@@ -55,6 +55,10 @@ $CF   -O2 -c src/drivers/cmos.c -o build/cmos.o
 $ASM  -O0 src/drivers/cmos.c -o build/disasm/drivers/cmos_O0.asm
 $ASM  -O2 src/drivers/cmos.c -o build/disasm/drivers/cmos_O2.asm
 
+$CF   -O2 -c src/drivers/beep.c -o build/beep.o
+$ASM  -O0 src/drivers/beep.c -o build/disasm/drivers/beep_O0.asm
+$ASM  -O2 src/drivers/beep.c -o build/disasm/drivers/beep_O2.asm
+
 $CF   -O2 -c src/x86/console.c -o build/console.o
 $ASM  -O0 src/x86/console.c -o build/disasm/x86/console_O0.asm
 $ASM  -O2 src/x86/console.c -o build/disasm/x86/console_O2.asm
@@ -180,6 +184,7 @@ ld -m elf_i386 -T src/linker.ld -o build/kernel.elf \
   build/command.o \
   build/shell.o \
   build/cmos.o \
+  build/beep.o \
   build/pic.o \
   build/idt.o \
   build/ata.o \

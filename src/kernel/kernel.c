@@ -6,6 +6,7 @@
 #include "x86/syscall.h"
 #include "drivers/keyboard.h"
 #include "drivers/cmos.h"
+#include "drivers/beep.h"
 #include "lib/stdint.h"
 #include "lib/bmp.h"
 #include "lib/memmap.h"
@@ -19,6 +20,15 @@
 
 __attribute__((noreturn)) void kernel_main() { // noreturn付加し、stack片付けとretが生成されないようにする
 
+    // 起動情報構造体の取得 失敗した場合はビープ音鳴らして停止
+    boot_info_t* boot_info = (boot_info_t*)(*(uint32_t*)BOOT_INFO_PTR_ADDR);
+    if (boot_info->magic != 0x424F4F54) {
+        beep_fatal();
+        asm volatile("cli");
+        asm volatile("hlt");
+        for (;;);
+    }
+
     // 起動時間取得
     char boot_time[20];
     format_date_time(boot_time);
@@ -27,11 +37,11 @@ __attribute__((noreturn)) void kernel_main() { // noreturn付加し、stack片�
     char cpuname[48];
     get_cpu_name(cpuname);
             
-    console_init();      // VBE 初期化 + 画面クリア
+    console_init();      //画面クリア
             
     // 起動画面ペンギン
     show_boot_logo();
-    for (uint32_t i = 0; i < 5000 * 100000; i++) {
+    for (volatile uint32_t i = 0; i < 5000 * 100000; i++) {
         asm volatile ("nop");
     }
     
@@ -41,18 +51,16 @@ __attribute__((noreturn)) void kernel_main() { // noreturn付加し、stack片�
     kputs("       "); kputs(cpuname); kputs("\n");
     kputs("       "); kputs(boot_time); kputs(" (UTC)\n");
 
-    boot_info_t* boot_info = (boot_info_t*)(*(uint32_t*)BOOT_INFO_PTR_ADDR);
+    // 起動情報表示
     kprintf("Boot info structure: ");
     kprintf("boot=0x%x ", (uint32_t)boot_info);
-    if (boot_info->magic == 0x424F4F54) {
-        kputs("boot_media= ");kputc(boot_info->boot_media);kputs("\n");
-        kprintf("video=0x%x ", (uint32_t)boot_info->video);
-        kprintf("vram=%x ", boot_info->video->vram_addr);
-        kprintf("x_res=%u ", boot_info->video->x_res);
-        kprintf("y_res=%u ", boot_info->video->y_res);
-        kprintf("pitch=%u ", boot_info->video->pitch);
-        kprintf("bpp=%u\n", boot_info->video->bpp);
-    }
+    kputs("boot_media= ");kputc(boot_info->boot_media);kputs("\n");
+    kprintf("video=0x%x ", (uint32_t)boot_info->video);
+    kprintf("vram=%x ", boot_info->video->vram_addr);
+    kprintf("x_res=%u ", boot_info->video->x_res);
+    kprintf("y_res=%u ", boot_info->video->y_res);
+    kprintf("pitch=%u ", boot_info->video->pitch);
+    kprintf("bpp=%u\n", boot_info->video->bpp);
     
     show_penguin();// shell画面左上にペンギン画像を表示
     

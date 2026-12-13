@@ -13,10 +13,10 @@ typedef struct {
 } __attribute__((packed)) boot_video_info_t;
 
 typedef struct {
-    uint32_t magic;       // 認識用 ( 0x424F4F54 = "BOOT" )
-    uint8_t  boot_media;
-    uint8_t  reserved[3];
-    boot_video_info_t* video;
+    uint32_t magic;                  // 認識用 ( 0x424F4F54 = "BOOT" )
+    uint8_t  boot_media;          // 起動媒体 (H 或いは C) 
+    uint8_t  reserved[3];           // 予約 + 4byte境界調整
+    boot_video_info_t* video;  // 画面表示用情報 (カーネルにVGA VBE等を意識させない)
 } __attribute__((packed)) boot_info_t;
 
 #define BOOT_INFO_MAGIC_VALUE  0x424F4F54
