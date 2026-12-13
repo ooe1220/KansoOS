@@ -80,7 +80,7 @@ real_mode:
     mov sp, 0x7C00
 
     mov si, enter_rm
-    call print_string
+    call print_string_16
 
     mov eax,  [pm_return_eip32]
 

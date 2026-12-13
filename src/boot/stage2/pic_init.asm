@@ -32,7 +32,7 @@ pic_init:
     out 0xA1, al
 
     mov si, pic_msg
-    call print_string
+    call print_string_16
 
     ret
 

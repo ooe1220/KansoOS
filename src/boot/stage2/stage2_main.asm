@@ -27,8 +27,12 @@ start:
     mov ss, ax
     mov sp, 0x7C00 ; 仮スタック
 
+   ; 画面クリア (mode3)
+    mov ax, 0x0003
+    int 0x10
+
     mov si, msg_post_start
-    call print_string
+    call print_string_16
 
     ; ここに少しずつBIOSを真似たPOST処理を追加して行きたい
 
@@ -40,7 +44,6 @@ start:
     call real_to_prot; 32bitモードへ切り替え
 
 bits 32
-
    cld
 
    ; カーネル領域を0で埋める（BSSもここで一気に0埋め）
@@ -48,6 +51,9 @@ bits 32
     mov ecx, KERNEL_REGION_SIZE / 4 ; DWORD
     xor eax, eax
     rep stosd               ; [EDI] <- EAX
+
+    mov esi, msg_cleared
+    call print_string_32
 
     ; ブートセクタから0x18000に置いたkernel.binを0x200000へ複製 
     ; 16bitモードでは0x200000へ届かない為ここで複製する
@@ -57,11 +63,13 @@ bits 32
     mov ecx, KERNEL_FILE_SIZE / 4           ; 64KB / 4 (DWORD)
     rep movsd
 
+    mov esi, msg_copied
+    call print_string_32
+
     call checksum ; kernel.binがビット反転していないか確認
 
     call prot_to_real ; VBEを設定する為に16ビットモードへ戻る
 bits 16
-
     call vbe_init ; VBE 800*600*16bpp設定
     
     call real_to_prot;
@@ -87,6 +95,9 @@ bits 32
 
 ;------------------------------------------------------DATA------------------------------------------------------
 msg_post_start db "Custom POST started", 0x0D, 0x0A, 0
+
+msg_cleared db "Kernel region zeroed (1MB reserved)", 0x0D, 0x0A, 0
+msg_copied  db "Kernel image copied (64KB: 0x18000 -> 0x200000)", 0x0D, 0x0A, 0
 
 ; ---- 32KB ここからはカーネルから呼ばれる処理を置く ----
 times 0x8000 - ($ - $$) db 0

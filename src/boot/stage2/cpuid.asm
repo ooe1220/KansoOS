@@ -22,7 +22,7 @@ cpuid_check:
     jz      .no_cpuid
 
     mov si, msg_cpuid_ok
-    call print_string
+    call print_string_16
 
     mov     al, 1
     jmp     .done
@@ -30,7 +30,7 @@ cpuid_check:
 .no_cpuid:
 
     mov si, msg_no_cpuid
-    call print_string
+    call print_string_16
 
     xor     al, al
 .done:

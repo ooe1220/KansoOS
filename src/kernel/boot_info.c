@@ -10,8 +10,8 @@ void boot_info_init(void) {
     if (g_boot_info->magic != 0x424F4F54) {
         beep_fatal();
         asm volatile("cli");
-        asm volatile("hlt");
-        for (;;);
+         for (;;)asm volatile("hlt");
+       
     }
 }
 

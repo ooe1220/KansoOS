@@ -81,7 +81,7 @@ a20_check:
     je .a20_off
 
     mov si, a20_msg_ok
-    call print_string
+    call print_string_16
     
     pop di
     pop ds
@@ -92,7 +92,7 @@ a20_check:
 
 .a20_off:
     mov si, a20_msg_fail
-    call print_string
+    call print_string_16
     
 .hang:
     cli
