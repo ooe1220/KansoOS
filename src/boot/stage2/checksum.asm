@@ -10,9 +10,14 @@ checksum:
     ; (qemu) info registers
     cmp   eax, [expected_sum]     ; 足し算だけで判定
     jne   .fail
+
+    mov esi, msg_checksum_ok
+    call print_string_32
     ret
 
 .fail:
+    mov esi, msg_checksum_failed
+    call print_string_32
     cli
     hlt
     jmp   .fail
@@ -27,3 +32,6 @@ calc:
     inc   edi
     loop  .loop
     ret
+
+msg_checksum_ok     db "Kernel checksum verified", 0x0D, 0x0A, 0
+msg_checksum_failed db "Kernel checksum mismatch!", 0x0D, 0x0A, 0

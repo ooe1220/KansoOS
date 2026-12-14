@@ -12,16 +12,17 @@ static inline void cpuid_raw(uint32_t leaf,
     );
 }
 /*
-	cpuid	
-	mov	esi, eax	# tmp98, tmp98
-	mov	eax, DWORD PTR [ebp+12]	# tmp99, a
-	mov	DWORD PTR [eax], esi	# *a_2(D), tmp98
-	mov	eax, DWORD PTR [ebp+16]	# tmp101, b
-	mov	DWORD PTR [eax], ebx	# *b_3(D), tmp100
-	mov	eax, DWORD PTR [ebp+20]	# tmp103, c
-	mov	DWORD PTR [eax], ecx	# *c_4(D), tmp102
-	mov	eax, DWORD PTR [ebp+24]	# tmp105, d
-	mov	DWORD PTR [eax], edx	# *d_5(D), tmp104
+    mov    eax,DWORD PTR [ebp+0x8]
+    cpuid
+    mov    esi,eax
+    mov    eax,DWORD PTR [ebp+0xc]
+    mov    DWORD PTR [eax],esi
+    mov    eax,DWORD PTR [ebp+0x10]
+    mov    DWORD PTR [eax],ebx
+    mov    eax,DWORD PTR [ebp+0x14]
+    mov    DWORD PTR [eax],ecx
+    mov    eax,DWORD PTR [ebp+0x18]
+    mov    DWORD PTR [eax],edx
 */
 
 /*

@@ -26,8 +26,12 @@ vbe_init:
 
     ret
 
-no_vbe:
-.hang:
+no_vbe: ; 86BOXでは殆どがVBE非対応
+    mov si, msg_vbe_fail
+    call print_string_16
+.hang: ; 将来はここでVGA MODE13に切り替える カーネルが大きくなるので一旦保留
     cli
     hlt
     jmp .hang 
+
+msg_vbe_fail db "VBE failed", 0

@@ -1,4 +1,5 @@
 ; カーネルを起動する前に必要な初期化を行う。
+; 各処理で失敗した場合は個別のASM内でエラー文言を表示してCLI HLT
 
 ; メモリマップ
 ; 0x7C00  : VBR/CDBOOT
@@ -70,7 +71,11 @@ bits 32
 
     call prot_to_real ; VBEを設定する為に16ビットモードへ戻る
 bits 16
+
+    ; jmp $ ; デバッグ用
+
     call vbe_init ; VBE 800*600*16bpp設定
+    ; ここから下はprint_string_16及びprint_string_32使用不可
     
     call real_to_prot;
 bits 32
@@ -89,7 +94,7 @@ bits 32
 %include "src/boot/stage2/pic_init.asm"
 %include "src/boot/stage2/keybord_init.asm"  
 %include "src/boot/stage2/vbe_init.asm" 
-%include "src/boot/stage2/lib.asm" 
+%include "src/boot/stage2/print_string.asm" 
 %include "src/boot/stage2/checksum.asm" 
 %include "src/boot/stage2/build_boot_info.asm"
 
