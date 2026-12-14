@@ -18,4 +18,8 @@ void beep(uint16_t freq_hz, uint32_t ms);
 /* 致命的エラー用の音（低音・長め・3回＋最後に低く長く） */
 void beep_fatal(void);
 
+void beep_scale(void);
+
+void play_kirakira(void);
+
 #endif

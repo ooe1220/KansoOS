@@ -1,6 +1,42 @@
 #include "x86/io.h"
 #include "beep.h"
 
+/* 音階定義 */
+#define NOTE_C4  262
+#define NOTE_D4  294
+#define NOTE_E4  330
+#define NOTE_F4  349
+#define NOTE_G4  392
+#define NOTE_A4  440
+#define NOTE_B4  494
+#define NOTE_C5  523
+
+struct note {
+    uint16_t freq;
+    uint16_t ms;
+};
+
+static const uint16_t scale[] = {
+    NOTE_C4, NOTE_D4, NOTE_E4, NOTE_F4,
+    NOTE_G4, NOTE_A4, NOTE_B4, NOTE_C5
+};
+
+/* きらきら星 */
+static const struct note kirakira[] = {
+    {NOTE_C4, 8000}, {NOTE_C4, 8000},
+    {NOTE_G4, 8000}, {NOTE_G4, 8000},
+    {NOTE_A4, 8000}, {NOTE_A4, 8000},
+    {NOTE_G4, 16000},
+
+    {NOTE_F4, 8000}, {NOTE_F4, 8000},
+    {NOTE_E4, 8000}, {NOTE_E4, 8000},
+    {NOTE_D4, 8000}, {NOTE_D4, 8000},
+    {NOTE_C4, 16000},
+
+    {0, 0}  /* 終端 */
+};
+
+
 void beep(uint16_t freq_hz, uint32_t ms) {
     uint16_t div;
 
@@ -23,6 +59,7 @@ void beep(uint16_t freq_hz, uint32_t ms) {
     for (volatile uint32_t i = 0; i < ms * 30000u; i++) asm volatile("nop");
 }
 
+// POST用ビープ
 void beep_fatal(void) {
     /* 長音・低音・3回 → 「致命的」を音で識別 */
     for (int i = 0; i < 3; i++) {
@@ -30,4 +67,19 @@ void beep_fatal(void) {
         beep(0,   100);
     }
     beep(220, 800);   /* 最後は低く長く */
+}
+
+
+void beep_scale(void) {
+    for (int i = 0; i < 8; i++) {
+        beep(scale[i], 000);   /* 各音 300ms */
+        beep(0, 50);           /* 少し休符を入れる */
+    }
+}
+
+void play_kirakira(void) {
+    for (int i = 0; kirakira[i].freq != 0; i++) {
+        beep(kirakira[i].freq, kirakira[i].ms);
+        beep(0, 50);   /* 音の間 */
+    }
 }

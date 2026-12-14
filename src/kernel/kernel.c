@@ -34,10 +34,12 @@ __attribute__((noreturn)) void kernel_main() { // noreturn付加し、stack片�
     console_init();      //画面クリア
             
     // 起動画面ペンギン
+    /*
     show_boot_logo();
     for (volatile uint32_t i = 0; i < 5000 * 100000; i++) {
         asm volatile ("nop");
     }
+    */
     
     console_clear();
     
@@ -78,6 +80,9 @@ __attribute__((noreturn)) void kernel_main() { // noreturn付加し、stack片�
     // timer_init(); // 実機では確率で例外13が起きる。タイマは廃止する方向。
 
     asm volatile("sti");  // 割り込みを有効にする(PIC初期化しないと割り込みが常時発生)
+
+    // beep_scale();
+    play_kirakira();
     
     while(1){
         shell_run(); // 今後独立プロセスへする予定
