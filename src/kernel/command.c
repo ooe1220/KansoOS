@@ -8,7 +8,7 @@
 #include "drivers/ata.h"
 #include "drivers/pci.h"
 #include "fs/fs_ops.h"
-
+#include "drivers/beep.h"
 #include "x86/pic.h"
 #include "fs/fs_file.h"
 #include "debug/serial.h"
@@ -59,6 +59,13 @@ int run_builtin_command(const char *line){
         outb(0x64, 0xFC);
         return 0;
     }
+
+    if (strcmp(line, "beeptest") == 0) {
+        kputs("\n");
+        play_kirakira();
+        return 0;
+    }
+
     
     if (strcmp(line, "ls") == 0 || strcmp(line, "dir") == 0) {
         kputs("\n");
