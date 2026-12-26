@@ -62,7 +62,16 @@ int run_builtin_command(const char *line){
 
     if (strcmp(line, "beeptest") == 0) {
         kputs("\n");
-        play_kirakira();
+
+        static const struct note kirakira[] = {
+            {NOTE_C4,1600},{NOTE_C4,1600},{NOTE_G4,1600},{NOTE_G4,1600},
+            {NOTE_A4,1600},{NOTE_A4,1600},{NOTE_G4,3200},
+            {NOTE_F4,1600},{NOTE_F4,1600},{NOTE_E4,1600},{NOTE_E4,1600},
+            {NOTE_D4,1600},{NOTE_D4,1600},{NOTE_C4,3200},
+            {0,0}
+        };
+
+        play_note(kirakira);
         return 0;
     }
 

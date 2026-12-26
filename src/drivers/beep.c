@@ -1,27 +1,6 @@
 #include "x86/io.h"
 #include "beep.h"
 
-/* 音階定義 */
-#define NOTE_A3  220
-#define NOTE_B3  247
-#define NOTE_C4  262
-#define NOTE_D4  294
-#define NOTE_E4  330
-#define NOTE_F4  349
-#define NOTE_FS4 370
-#define NOTE_G4  392
-#define NOTE_A4  440
-#define NOTE_AS4 466
-#define NOTE_B4  494
-#define NOTE_C5  523
-#define NOTE_D5  587
-#define NOTE_E5  659
-
-struct note {
-    uint16_t freq;
-    uint16_t ms;
-};
-
 static const uint16_t scale[] = {
     NOTE_C4, NOTE_D4, NOTE_E4, NOTE_F4,
     NOTE_G4, NOTE_A4, NOTE_B4, NOTE_C5
@@ -41,7 +20,6 @@ static const struct note kirakira[] = {
 
     {0, 0}  /* 終端 */
 };
-
 
 void beep(uint16_t freq_hz, uint32_t ms) {
     uint16_t div;
@@ -75,7 +53,6 @@ void beep_fatal(void) {
     beep(220, 800);   /* 最後は低く長く */
 }
 
-
 void beep_scale(void) {
     for (int i = 0; i < 8; i++) {
         beep(scale[i], 000);   /* 各音 300ms */
@@ -83,9 +60,9 @@ void beep_scale(void) {
     }
 }
 
-void play_kirakira(void) {
-    for (int i = 0; kirakira[i].freq != 0; i++) {
-        beep(kirakira[i].freq, kirakira[i].ms);
+void play_note(const struct note *score) {
+    for (int i = 0; score[i].freq != 0; i++) {
+        beep(score[i].freq, score[i].ms);
         beep(0, 50);   /* 音の間 */
     }
 }
