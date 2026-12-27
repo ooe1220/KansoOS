@@ -74,3 +74,16 @@ void cpu_cache_disable(void)
         : : : "eax", "memory"
     );
 }
+
+/*
+    push   ebp
+    mov    ebp,esp
+    wbinvd
+    mov    eax,cr0
+    and    eax,0xdfffffff
+    or     eax,0x40000000
+    mov    cr0,eax
+    nop
+    pop    ebp
+    ret
+*/

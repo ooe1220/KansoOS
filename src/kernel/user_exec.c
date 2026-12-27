@@ -22,11 +22,11 @@ int run_file(const char *line){
         filename[i] = line[i];
         i++;
     }
-    filename[i] = 0;
+    filename[i] = '\0';
     
     // 末尾が ".bin" か確認して、なければ追加
     int len = strlen(filename);
-    if(len < 4 || strcmp(filename + len - 4, ".bin") != 0){
+    if(len < 4 || strcmp(filename + len - 4, ".bin") != 0){ // 4文字未満の場合は比較出来ない為bin付加
         if(len + 4 < sizeof(filename)){
             filename[len] = '.';
             filename[len+1] = 'b';
@@ -51,14 +51,7 @@ int run_file(const char *line){
     if (line[i] == ' ') {
         argstr = line + i + 1;
     }
-    
-    // 引数をユーザプログラムが読む場所に複製
-    char *p = (char*)USER_ARG_ADDR;
-    for (int j = 0; j < 256; j++) p[j] = 0; // 前回のデータを初期化
-    if (argstr) {
-        strcpy((char*)USER_ARG_ADDR, argstr); // 引数文字列コピー
-    }
-    
+        
     // argc を計算
     int argc = 1; // argv[0] = filename
     if (argstr) {
@@ -72,24 +65,33 @@ int run_file(const char *line){
             }
         }
     }
-    
-    // argv 配列を作る
+
+    // argv 配列を作りながら、ユーザプログラムが読む場所に複製
+    char *p = (char*)USER_ARG_ADDR;
+    for (int j = 0; j < 256; j++) p[j] = 0; // 前回のデータを初期化
+
     char *argv[argc];
     argv[0] = filename;
-    
+
     if (argstr) {
+        char *dst = (char *)USER_ARG_ADDR;
         int arg_index = 1;
-        char *s = (char*)USER_ARG_ADDR; // 複製済みの引数文字列
-        argv[arg_index] = s;
-        for (int j = 0; s[j]; j++) {
-            if (s[j] == ' ') {
-                s[j] = 0; // 空白を終端に置換
+
+        argv[arg_index] = dst;   // 最初の引数はここから始まる
+
+        for (int j = 0; argstr[j]; j++) {
+            if (argstr[j] == ' ') {
+                *dst++ = '\0';   // 空白 → 終端
+
                 arg_index++;
                 if (arg_index < argc) {
-                    argv[arg_index] = &s[j+1]; // 次の引数先頭番地
+                    argv[arg_index] = dst;  // 次の引数の開始位置
                 }
+            } else {
+                *dst++ = argstr[j];         // そのままコピー
             }
         }
+        *dst = '\0';  // 最後の終端
     }
     
     /* 例
@@ -111,12 +113,12 @@ int run_file(const char *line){
 
     uint32_t esp;
     asm volatile ("mov %%esp, %0" : "=r"(esp));
-    debug_printf("ESP = 0x%x\n", esp);
+    //debug_printf("ESP = 0x%x\n", esp);
     
     int ret = user_exec((void*)USER_PROG_ADDR, argc, argv);// ユーザプログラムへ遷移 (kernel/user_exec.h)
 
     asm volatile ("mov %%esp, %0" : "=r"(esp));
-    debug_printf("ESP = 0x%x\n", esp);
+    //debug_printf("ESP = 0x%x\n", esp);
 
     //kprintf("ret = %d\n",ret);
     
