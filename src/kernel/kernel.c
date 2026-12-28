@@ -76,6 +76,8 @@ __attribute__((noreturn)) void kernel_main() { // noreturn付加し、stack片�
     
     init_syscall(); // IDT 0x80へシステムコールを登録　Linuxの様にint0x80経由でシステムコールを呼び出す (x86/syscall.h)
     kputs("System call handler (int 0x80) registered\n");
+
+    uheap_init();
     
     // timer_init(); // 実機では確率で例外13が起きる。タイマは廃止する方向。
 

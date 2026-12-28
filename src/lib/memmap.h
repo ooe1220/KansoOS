@@ -17,4 +17,10 @@
 
 #define USER_FB_ADDR        0xB00000u /* ユーザ用フレームバッファ */
 
+/* これから開発予定 */
+#define UHEAP_START         0x00D00000u  /* ユーザヒープ(2MB) */
+#define UHEAP_SIZE          (2 * 1024 * 1024)
+#define UKBLOCK_SIZE        4096u
+#define UBLOCK_COUNT        (UHEAP_SIZE / UKBLOCK_SIZE)  /* 512 */
+
 #endif

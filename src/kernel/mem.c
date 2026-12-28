@@ -1,9 +1,7 @@
-#include "stdint.h"
-#include "string.h"
-
-#define UHEAP_START  0x00600000  // 6MBから開始
-#define UKBLOCK_SIZE  4096        // 1塊 = 4KB
-#define UBLOCK_COUNT 256        // 256塊管理する
+#include "lib/stdint.h"
+#include "lib/string.h"
+#include "lib/stddef.h"
+#include "lib/memmap.h"
 
 // 0 = 空き, 1 = 使用中
 static unsigned char uheap_state[UBLOCK_COUNT];
