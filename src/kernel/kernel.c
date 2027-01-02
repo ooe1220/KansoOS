@@ -23,6 +23,8 @@ __attribute__((noreturn)) void kernel_main() { // noreturn付加し、stack片�
     // 起動情報構造体の取得 失敗した場合はビープ音鳴らして停止
     boot_info_init();
 
+    kheap_init();
+
     // 起動時間取得
     char boot_time[20];
     format_date_time(boot_time);
@@ -79,7 +81,6 @@ __attribute__((noreturn)) void kernel_main() { // noreturn付加し、stack片�
 
     uheap_init();
 
-    kheap_init();
     char *buf = kmalloc(64);
     if (!buf)for(;;)asm volatile("hlt");
     kprintf("kmalloc1 succeeded! addr=0x%x\n", (unsigned int)buf);
