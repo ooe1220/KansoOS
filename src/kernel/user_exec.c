@@ -105,10 +105,11 @@ int run_file(const char *line){
     argv[i][j] で i 番目の文字列の j 文字目参照
     */
                  
-    // ファイルを毎回固定でメモリ0x10000上へ展開して実行
+    // ファイルを毎回固定でメモリUSER_PROG_ADDR上へ展開して実行
+    // ELF対応後にKMALLOC経由へ変更予定
     uint32_t size;
     fs_get_file_size(fd, &size); // ユーザプログラムの大きさ取得
-    fs_read(fd, (void*)USER_PROG_ADDR, size); // ユーザプログラムをメモリ0x10000上へ展開 (drivers/ata.h)
+    fs_read(fd, (void*)USER_PROG_ADDR, size); // ユーザプログラムをメモリUSER_PROG_ADDR上へ展開
     fs_close(fd);
 
     uint32_t esp;

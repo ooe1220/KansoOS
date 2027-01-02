@@ -17,6 +17,9 @@
 
 #define USER_FB_ADDR        0xB00000u /* ユーザ用フレームバッファ */
 
+#define KHEAP_ADDR  0x01000000u   /* 16MB: カーネルヒープ開始 */
+#define KHEAP_SIZE  (2 * 1024 * 1024)  /* 2MB */
+
 /* これから開発予定 */
 #define UHEAP_START         0x00D00000u  /* ユーザヒープ(2MB) */
 #define UHEAP_SIZE          (2 * 1024 * 1024)

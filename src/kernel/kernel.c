@@ -78,7 +78,22 @@ __attribute__((noreturn)) void kernel_main() { // noreturn付加し、stack片�
     kputs("System call handler (int 0x80) registered\n");
 
     uheap_init();
-    
+
+    kheap_init();
+    char *buf = kmalloc(64);
+    if (!buf)for(;;)asm volatile("hlt");
+    kprintf("kmalloc1 succeeded! addr=0x%x\n", (unsigned int)buf);
+    char *buf2 = kmalloc(64);
+    if (!buf2)for(;;)asm volatile("hlt");
+    kprintf("kmalloc2 succeeded! addr=0x%x\n", (unsigned int)buf2);
+    char *buf3 = kmalloc(64);
+    if (!buf3)for(;;)asm volatile("hlt");
+    kprintf("kmalloc3 succeeded! addr=0x%x\n", (unsigned int)buf3);
+    kfree(buf3,64);
+    char *buf4 = kmalloc(64);
+    if (!buf4)for(;;)asm volatile("hlt");
+    kprintf("kmalloc4 succeeded! addr=0x%x\n", (unsigned int)buf4);
+
     // timer_init(); // 実機では確率で例外13が起きる。タイマは廃止する方向。
 
     asm volatile("sti");  // 割り込みを有効にする(PIC初期化しないと割り込みが常時発生)
